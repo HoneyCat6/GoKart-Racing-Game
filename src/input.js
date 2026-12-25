@@ -19,7 +19,7 @@ export class Input {
   has(name) { for (const c of this.down) if (KEYS[c] === name) return true; return false; }
   read(k) {
     const T = this.touch, c = { steer: (this.has('left') ? 1 : 0) - (this.has('right') ? 1 : 0), throttle: this.has('gas') ? 1 : 0, brake: this.has('brake') ? 1 : 0, boost: this.has('boost') || T.boost, look: this.has('look') || T.look, analog: false };
-    if (T.used && this.down.size === 0) { if (T.steer) { c.steer = T.steer; c.analog = true; } if (T.brake) c.brake = 1; else if (T.gas || this.autoGas) c.throttle = 1; }
+    if (T.used && this.down.size === 0) { if (T.steer) { c.steer = T.steer; c.analog = true; } if (T.brake) c.brake = 1; else if (T.gas || this.autoGas) { c.throttle = 1; c.cruise = !T.gas; } } // cruise: the game is holding the throttle, not the driver
     let g = null; try { g = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected && p.buttons.length > 6); } catch {}
     if (g) { const a = g.axes[0] || 0, v = Math.abs(a) < 0.1 ? 0 : (Math.abs(a) - 0.1) / 0.9; if (v) { c.steer = -Math.sign(a) * v ** 1.5; c.analog = true; } c.throttle = Math.max(c.throttle, g.buttons[7].value); c.brake = Math.max(c.brake, g.buttons[6].value); c.boost ||= g.buttons[0].pressed; c.look ||= g.buttons[3]?.pressed; for (const [i, n] of [[5, 'up'], [4, 'down'], [9, 'pause'], [2, 'camera'], [1, 'reset']]) { const p = g.buttons[i]?.pressed; if (p && !this.pad[i]) this.on(n); this.pad[i] = p; } }
     c.reverse = c.brake > 0.5 && !c.throttle && k.u < 0.6; if (c.reverse) c.brake = 0; return c;

@@ -33,6 +33,8 @@ const lite = () => S.quality === 'low'; // the phone version: see surface() and 
 function resize() { setSharpness(); renderer.setPixelRatio(sharp.now.ratio); world?.setRich(sharp.now.rich); LOD.near = sharp.now.rich ? 26 : 16; LOD.shadows = sharp.now.rich; renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; place(); }
 const CHASE = [[3.35, 1.45, 3.6, 0.62], [5.8, 2.35, 3.4, 0.45]]; // chase and far cameras: distance behind, height, looking ahead, looking at height
 const baseFov = () => { const w = innerWidth / innerHeight; return w < 1 ? lerp(88, 66, clamp((w - 0.45) / 0.55, 0, 1)) : 62; };
+const EYES = { 2: [0, 0.98, -0.3, 0.17], 3: [0, 0.4, 0.95, 0.03] }; // driver's eyes and front bumper: left, up, forward, looking down
+const eyeFov = () => { const across = Math.tan((49 * Math.PI) / 180); return clamp((Math.atan(across / (innerWidth / innerHeight)) * 360) / Math.PI, 46, 76); }; // about 98 degrees side to side, whatever the screen's shape
 function lift() { // how many pixels to raise the picture so the lap timer never covers the kart, on any screen
   const p = $('dash').getBoundingClientRect(), c = CHASE[S.cam]; if (!c || !p.height || p.top < innerHeight * 0.4) return 0;
   const [d, h, la, lh] = c, down = Math.atan((h - 0.02) / (d - 1)) - Math.atan((h - lh) / (d + la)), foot = innerHeight * (0.5 + Math.tan(down) / Math.tan((baseFov() * Math.PI) / 360) / 2); // where the rear bumper sits when standing still
@@ -93,7 +95,7 @@ function startSession(opt) {
   ref = race.mode === 'race' ? null : store.get(bestKey(), null); if (ref && (!Array.isArray(ref.marks) || !Array.isArray(ref.path))) ref = null; if (race.mode === 'trial' && ref) makeGhost(ref);
   const petrol = cls.torque !== 'electric';
   if (race.mode === 'trial') say('Time trial', { sub: ref ? `Beat ${time(ref.time)}` : 'Set a lap to create your ghost', hold: 3 }); else if (race.mode === 'quali') say('Qualifying', { sub: `${race.laps} timed laps. The clock starts at the line`, hold: 3 });
-  else say(opt.label || 'Race', { sub: race.rolling ? 'Rolling start: hold your lane until the lights go out' : petrol ? 'Press the throttle just before the lights go out' : 'Go when the lights go out', hold: 3.6 });
+  else say(opt.label || 'Race', { sub: race.rolling ? 'Hold your lane until the lights go out' : petrol && !(S.autogas && document.body.classList.contains('touch')) ? 'Press the throttle just before the lights go out' : 'Go when the lights go out', hold: 3.6 });
 }
 function gridFor(n) { const ai = DRIVERS.map((_, i) => i).slice(1, n + 1).sort((a, b) => Math.sin(a * 12.9 + seed) - Math.sin(b * 12.9 + seed)), at = S.slot === 'front' ? 1 : S.slot === 'back' ? n : Math.floor(n / 2); ai.splice(at, 0, 0); return ai; }
 
@@ -155,10 +157,10 @@ function news() {
     if (v.type === 'line') { startLap(); }
     if (v.type === 'sector') { const r = ref?.marks, i = Math.round(((v.i + 1) / 3) * T.n / 10); if (r && r[i]) { const d = v.at - r[i]; say(`Sector ${v.i + 1}`, { sub: `${d < 0 ? '-' : '+'}${Math.abs(d).toFixed(2)}`, hold: 1.2 }); } }
     if (v.type === 'lap') { endLap(v); if (!e.done && race.mode === 'race' && race.laps - e.lap === 0) say('Last lap', { sub: time(v.time), hold: 2 }); else if (!e.done && race.mode === 'race') say(time(v.time), { sub: v.pb && !v.first ? 'Your fastest lap of the race' : '', hold: 1.6 }); }
-    if (v.type === 'limits') { hud.flag('warn'); hud.warnT = 2.5; say('Track limits', { sub: `Warning ${v.n} of 2`, bad: true }); sound.tone(300, 0.2, 0.1); }
+    if (v.type === 'limits') { say('Track limits', { sub: `strike ${v.n} of 3`, mark: 'bw' }); sound.tone(300, 0.2, 0.1); }
     if (v.type === 'invalid') { say('Track limits: lap deleted', { bad: true, hold: 1.8 }); sound.tone(300, 0.2, 0.1); }
-    if (v.type === 'penalty' && !e.done) { say(`${v.sec} second penalty`, { sub: v.why, bad: true, hold: 2.6 }); sound.tone(220, 0.35, 0.12); }
-    if (v.type === 'fairing') { say('Front fairing off its mounts', { sub: race.mode === 'race' ? '5 seconds at the flag. Hit less hard' : 'Lap deleted', bad: true, hold: 2.6 }); fx.sparks(e.k.x + Math.sin(e.k.h), e.k.y, e.k.z + Math.cos(e.k.h), 18); }
+    if (v.type === 'penalty' && !e.done) { say(`+${v.sec} s penalty`, { sub: v.why.toLowerCase(), bad: true, hold: 2.4 }); sound.tone(220, 0.35, 0.12); }
+    if (v.type === 'fairing') { say('Front fairing knocked loose', { sub: race.mode === 'race' ? '+5 s' : 'lap deleted', bad: true, hold: 2.4 }); fx.sparks(e.k.x + Math.sin(e.k.h), e.k.y, e.k.z + Math.cos(e.k.h), 18); }
     if (v.type === 'pos' && v.to < v.from) sound.tone(660, 0.09, 0.05, 'sine', 990);
     if (v.type === 'finish') { fx.guide(false); say(race.mode === 'race' ? (e.pos === 1 ? 'You win' : `${ord(e.pos)} at the flag`) : 'Session over', { sub: e.pen ? `${e.pen} seconds to be added` : '', hold: 5 }); endAt = clock + (race.mode === 'race' ? 5 : 2.2); sound.tone(523, 0.5, 0.12, 'triangle'); setTimeout(() => sound.tone(784, 0.7, 0.12, 'triangle'), 180); }
   }
@@ -180,10 +182,15 @@ function camera(dt) {
   if (S.cam < 2) {
     const [d, h, la, lh] = CHASE[S.cam], hh = C.h + back, sx = Math.sin(hh), cz = Math.cos(hh), dist = d + clamp(k.ax * 0.012, -0.25, 0.22), ahead = pointAt(T, k.s + (back ? -4 : 4)), rise = clamp((ahead.y - k.y) * 0.8, -0.8, 0.8);
     cam.position.set(P.x - sx * dist + jx, P.y + h + jy, P.z - cz * dist); const floor = sample(T, T.y, k.s - d * (back ? -1 : 1)) + 0.5; if (cam.position.y < floor) cam.position.y = floor; _p.set(P.x + sx * la, P.y + lh + rise, P.z + cz * la); cam.lookAt(_p);
-  } else {
-    m.root.updateMatrixWorld(true); const eye = S.cam === 2 ? _p.set(0, 0.9, -0.1) : _p.set(0, 0.36, 0.92); m.head.visible = S.cam !== 2; eye.x += jx * 0.5; eye.y += jy * 0.5; cam.position.copy(m.body.localToWorld(eye)); const turn = back + (back ? 0 : clamp(k.steer * 0.55 + k.r * 0.07, -0.35, 0.35)) + (S.cam === 3 ? -clamp(k.r * 0.05, -0.2, 0.2) : 0); _q.set(Math.sin(turn) * 8, S.cam === 2 ? -1.0 : -0.25, Math.cos(turn) * 8).add(S.cam === 2 ? _w.set(0, 0.9, -0.1) : _w.set(0, 0.36, 0.92)); cam.up.set(0, 1, 0); cam.lookAt(m.root.localToWorld(_q));
+  } else { // on board. The view is a head, not a bolt: it follows the kart a moment late, turns gently into corners, and ignores the hands
+    const [ex, ey, ez, down] = EYES[S.cam], R = m.root.rotation.y, ease = (r) => 1 - Math.exp(-dt * r), hill = Math.atan(sample(T, T.slope, k.s + 3)) * (back ? -1 : 1);
+    if (!C.init || C.on !== S.cam) { C.eye = R; C.turn = C.tilt = C.rise = 0; C.hill = hill; } C.on = S.cam;
+    C.eye = wrapAngle(C.eye + wrapAngle(R - C.eye) * ease(15)); C.turn += (clamp(k.r * 0.13 + vel * 0.45, -0.22, 0.22) - C.turn) * ease(5); C.hill += (hill - C.hill) * ease(7);
+    C.tilt += ((calm.matches || S.cam === 3 ? 0 : clamp(k.ay / 20, -1, 1) * 0.022) - C.tilt) * ease(4);
+    const sh = Math.sin(R), ch = Math.cos(R); cam.position.set(P.x + ch * ex + sh * ez + jx * 0.3, P.y + ey + Math.sin(C.hill) * ez + jy * 0.3, P.z - sh * ex + ch * ez); m.head.visible = S.cam !== 2;
+    cam.rotation.set(C.hill - down, C.eye + C.turn * (back ? 0 : 1) + back + Math.PI, back ? 0 : C.tilt, 'YXZ');
   }
-  C.init = true; cam.fov = C.fov + (S.cam > 1 ? 9 : 0); cam.updateProjectionMatrix();
+  C.init = true; cam.fov = S.cam < 2 ? C.fov : eyeFov() + clamp(sp * 0.16 - 1, 0, 4) + (k.boosting ? 2 : 0); cam.updateProjectionMatrix();
 }
 function orbit(t) { // showroom
   const m = models[1]; if (!m) return; const P = m.root.position, a = (models.r.me.k.h) + 0.62 + Math.sin(t * 0.16) * 0.55, narrow = innerWidth <= 820, asp = innerWidth / innerHeight, d = asp < 0.7 ? 7.2 : asp < 1 ? 5.8 : narrow ? 4.4 : 3.7; cam.position.set(P.x + Math.sin(a) * d, P.y + 1.12 + Math.sin(t * 0.11) * 0.2, P.z + Math.cos(a) * d); cam.lookAt(P.x, P.y + (narrow ? 0.52 : 0.46), P.z); cam.fov = narrow ? 44 : 42; cam.updateProjectionMatrix();
@@ -208,7 +215,7 @@ function advance(dt) {
     const e = race.me, k = e.k; if (mode === 'race') {
       ctl = input.read(k); acc += dt; let n = Math.floor(acc / STEP); acc -= n * STEP; while (n--) race.step(ctl); news(); const delta = record();
       for (const c of race.cars) { c.k.ex = acc; if (c.bump) { if (c === e) { sound.hit(c.bump); camState.shake = calm.matches ? 0 : Math.min(0.12, c.bump * 0.018); if (c.bump > 2.5) fx.sparks(c.k.x, c.k.y, c.k.z, 8); } c.bump = 0; } }
-      hud.fast(e, race, race.mode === 'race' ? e.best : ref?.time, delta); if ((hudT -= dt) < 0) { hudT = 0.1; hud.tick(e, race, ghost?.m.root.visible ? ghost : null); hud.warnT = Math.max(0, (hud.warnT || 0) - 0.1); hud.flag(hud.warnT ? 'warn' : race.flag); if (e.wrong && !e.done) say('Wrong way', { sub: 'Press R to get back on track', bad: true, hold: 0.6 }); world.setFlags(race.hazard?.k.s ?? null, k.blue ? k.s : null, race.phase === 'go' && race.clock < 4, clock); if (race.rolling && race.phase === 'form') hud.bulbs(5); }
+      hud.fast(e, race, race.mode === 'race' ? e.best : ref?.time, delta); if ((hudT -= dt) < 0) { hudT = 0.1; hud.tick(e, race, ghost?.m.root.visible ? ghost : null); hud.flag(race.flag); if (e.wrong && !e.done) say('Wrong way', { sub: document.body.classList.contains('touch') ? 'turn round' : 'press R to get back on track', bad: true, hold: 0.6 }); world.setFlags(race.hazard?.k.s ?? null, k.blue ? k.s : null, race.phase === 'go' && race.clock < 4, clock); if (race.rolling && race.phase === 'form') hud.bulbs(5); }
       if (race.rolling && race.phase === 'form') world.setLights(5); if (race.mode === 'trial' && ghost) moveGhost(e.started ? race.clock - e.lapStart : 0, dt); if (endAt && clock > endAt) { endAt = 0; finish(); }
       fx.updateGuide(k, prof);
     }

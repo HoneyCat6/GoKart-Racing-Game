@@ -28,7 +28,9 @@ export function buildMenu(S, changed, best) {
   for (const id of ['aids', 'line', 'gears', 'autogas', 'fps']) { $(id).checked = S[id]; $(id).addEventListener('change', () => { S[id] = $(id).checked; changed(id); }); } info(); return info;
 }
 
-let msgT = 0; export function say(text, { sub = '', bad = false, hold = 2 } = {}) { const m = $('msg'); m.textContent = text; if (sub) { const s = document.createElement('small'); s.textContent = sub; m.append(s); } m.className = 'on' + (bad ? ' bad' : ''); clearTimeout(msgT); msgT = setTimeout(() => (m.className = m.className.replace('on', '')), hold * 1000); }
+let msgT = 0;
+// One short line at a time, up in the sky. `mark` puts a small flag in front.
+export function say(text, { sub = '', bad = false, hold = 2, mark = '' } = {}) { const m = $('msg'); m.textContent = ''; if (mark) { const i = document.createElement('i'); i.className = mark; m.append(i); } m.append(text); if (sub) { const s = document.createElement('small'); s.textContent = sub; m.append(s); } m.className = 'on' + (bad ? ' bad' : ''); clearTimeout(msgT); msgT = setTimeout(() => (m.className = m.className.replace('on', '')), hold * 1000); }
 
 export class Hud {
   constructor() { this.leds = Array.from({ length: 12 }, (_, i) => { const e = document.createElement('i'); e.style.setProperty('--c', i < 5 ? '#35d35f' : i < 9 ? '#ffc61a' : '#ff3b2a'); $('leds').append(e); return e; }); this.cache = {}; }
@@ -53,7 +55,7 @@ export class Hud {
       this.rows.forEach((li, i) => { const q = O[i + i0]; li.hidden = !q; if (!q) return; const [a, b, c, d] = li.children; this.put(a, 'said', i + i0 + 1); this.put(b, 'paint', q === e ? '#15171a' : q.driver.color); this.put(c, 'said', q.driver.code); this.put(li, 'cls', q === e ? 'me' : ''); let t = ''; if (race.phase === 'go') { if (q === O[0]) t = 'Leader'; else if (q.done && O[0].done) t = `+${(q.finish - O[0].finish).toFixed(1)}`; else { const gap = O[0].prog - q.prog, laps = Math.floor(gap / T.n); t = laps >= 1 && !O[0].done ? `+${laps} lap` : `+${((gap % T.n) / Math.max(8, q.k.u)).toFixed(1)}`; if (O[0].done && !q.done) t = ''; } } if (q.pen) t = `${t} P${q.pen}`; this.put(d, 'said', t); this.put(d, 'cls', q.pen ? 'p' : ''); });
     }
   }
-  flag(kind) { if (this.cache.flag === kind) return; this.cache.flag = kind; const f = $('flag'), L = { yellow: ['#ffd400', 'Yellow flag: kart stopped ahead'], blue: ['#1c5fd0', 'Blue flag: let the leader by'], checkered: ['', 'Chequered flag'], warn: ['', 'Track limits warning'] }[kind]; f.hidden = !L; if (!L) return; f.firstElementChild.className = kind === 'checkered' ? 'ch' : kind === 'warn' ? 'bw' : ''; f.firstElementChild.style.background = L[0]; f.lastElementChild.textContent = L[1]; }
+  flag(kind) { if (this.cache.flag === kind) return; this.cache.flag = kind; const f = $('flag'), L = { yellow: ['#ffd400', 'Kart stopped ahead'], blue: ['#1c5fd0', 'Let the leader by'], checkered: ['', 'Chequered flag'] }[kind]; f.hidden = !L; if (!L) return; f.firstElementChild.className = kind === 'checkered' ? 'ch' : ''; f.firstElementChild.style.background = L[0]; f.lastElementChild.textContent = L[1]; }
   bulbs(n, go) { const b = $('bulbs'); b.hidden = n === 0 && !go; b.classList.toggle('go', !!go); [...b.children].forEach((e, i) => e.classList.toggle('on', i < n)); }
 }
 

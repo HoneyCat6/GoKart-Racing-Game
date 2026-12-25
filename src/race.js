@@ -62,7 +62,7 @@ export class Race {
     const T = this.track, me = this.me;
     if (this.phase === 'grid') {
       const t = this.t - 2.2; const on = clamp(Math.floor(t / 0.75) + 1, 0, 5); if (on !== this.lights && t > 0) { this.lights = on; this.emit('light', null, { on }); }
-      if (me) me.press = ctl.throttle > 0.3 ? (me.press ?? this.t) : null;
+      if (me) me.press = ctl.throttle > 0.3 && !ctl.cruise ? (me.press ?? this.t) : null;
       if (t > 5 * 0.75 + this.hold) this.go();
     } else {
       this.lights = 5; const lead = Math.max(...this.cars.map((e) => e.prog));
