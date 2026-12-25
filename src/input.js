@@ -1,7 +1,7 @@
 // Keyboard, touch and gamepad, merged into one set of pedals and a steering wheel.
 import { clamp } from './track.js';
 const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'boost', KeyB: 'look', ShiftLeft: 'look' };
-const TAPS = { KeyC: 'camera', KeyR: 'reset', Escape: 'pause', KeyP: 'pause', KeyE: 'up', KeyQ: 'down', KeyM: 'mute', KeyL: 'line' };
+const TAPS = { KeyC: 'camera', KeyR: 'reset', Escape: 'pause', KeyP: 'pause', KeyE: 'up', KeyQ: 'down', KeyM: 'mute', KeyL: 'line', KeyF: 'full' };
 
 export class Input {
   constructor(on) {

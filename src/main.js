@@ -51,6 +51,7 @@ let rec = null, ref = null, tele = null; // lap recording, reference lap
 
 const input = new Input((what) => {
   if (what === 'blur' || what === 'pause') { if (mode === 'race') pause(); else if (mode === 'paused' && what === 'pause') resume(); return; }
+  if (what === 'full') return void toggleFull();
   if (what === 'mute') { S.volume = S.volume === '0' ? '70' : '0'; sound.setVolume(S.volume / 100); $('volume').value = S.volume; return; }
   if (mode !== 'race' || !race) return; const k = race.me.k;
   if (what === 'camera') { S.cam = (S.cam + 1) % 4; save(); place(); say(['Chase camera', 'Far camera', 'Driver\'s eyes', 'Front bumper'][S.cam], { hold: 0.9 }); }
@@ -96,12 +97,28 @@ function startSession(opt) {
 }
 function gridFor(n) { const ai = DRIVERS.map((_, i) => i).slice(1, n + 1).sort((a, b) => Math.sin(a * 12.9 + seed) - Math.sin(b * 12.9 + seed)), at = S.slot === 'front' ? 1 : S.slot === 'back' ? n : Math.floor(n / 2); ai.splice(at, 0, 0); return ai; }
 
-// Full screen, where the browser has it (not iPhones, which only allow it for video).
+// --- full screen ---------------------------------------------------------------------------------
+// Real full screen where the browser has it. iPhones only allow it for video, so there the button explains the
+// Home Screen route and can hide Safari's bars. Opened from the Home Screen, the game is already full screen.
 const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-async function full(on) { try { const r = document.documentElement; if (on) await (r.requestFullscreen ? r.requestFullscreen({ navigationUI: 'hide' }) : r.webkitRequestFullscreen()); else await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch {} }
-if (canFull) { $('btn-full').hidden = false; document.body.classList.add('can-full'); $('btn-full').onclick = () => full(!isFull()); }
+const iphone = /iPhone|iPod/.test(navigator.userAgent), framed = window.self !== window.top, installed = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches, offerFull = !installed && (canFull || iphone || framed);
+async function full(on) { try { const r = document.documentElement; if (on) await (r.requestFullscreen ? r.requestFullscreen({ navigationUI: 'hide' }) : r.webkitRequestFullscreen()); else await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); return true; } catch { return false; } }
+function askHow() { if (mode === 'race') pause(); $('fh-phone').hidden = framed; $('fh-frame').hidden = !framed; $('fullhelp').showModal(); $('fullhelp').scrollTop = 0; }
+async function toggleFull() { if (!offerFull) return; if (!canFull || !(await full(!isFull()))) askHow(); }
+if (offerFull) { for (const id of ['btn-full', 'menu-full']) { $(id).hidden = false; $(id).onclick = toggleFull; } document.body.classList.add('can-full'); }
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { $('menu-full').lastElementChild.textContent = isFull() ? 'Exit full screen' : 'Full screen'; $('btn-full').setAttribute('aria-label', isFull() ? 'Exit full screen' : 'Full screen'); });
+// Safari only tucks its bars away when the page is scrolled by hand. So make the page taller than the screen (everything
+// in it is fixed in place, nothing visibly moves), ask for one swipe, and carry on once the window has grown.
+function hideBars() {
+  $('fullhelp').close(); const start = innerHeight, y0 = scrollY; let timer = 0; document.documentElement.classList.add('tall'); $('swipe').hidden = false;
+  const stop = (keep) => { clearTimeout(timer); $('swipe').hidden = true; removeEventListener('resize', grown); removeEventListener('scroll', moved); if (!keep) document.documentElement.classList.remove('tall'); };
+  const grown = () => { if (innerHeight > start + 12) { clearTimeout(timer); timer = setTimeout(() => stop(true), 250); } }, moved = () => { if (Math.abs(scrollY - y0) > 60 && !timer) timer = setTimeout(() => stop(true), 1200); };
+  addEventListener('resize', grown); addEventListener('scroll', moved, { passive: true }); $('swipe-no').onclick = () => stop(false);
+}
+$('fh-swipe').onclick = hideBars;
+
 function go() {
-  if (canFull && coarse && !isFull()) full(true);
+  if (canFull && offerFull && coarse && !isFull()) full(true);
   seed = Math.floor(Math.random() * 1e6); save(); const n = +S.rivals;
   if (S.event === 'trial') startSession({ mode: 'trial', laps: 999, grid: [0] });
   else if (S.event === 'race') startSession({ mode: 'race', grid: gridFor(n), label: `${S.laps}-lap race` });

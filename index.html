@@ -18,7 +18,7 @@
 <body class="loading">
 <canvas id="view" tabindex="0" aria-label="Race view"></canvas>
 
-<header id="title"><h1>Full Lock Karting</h1><p id="status" role="status">Loading the game</p></header>
+<header id="title"><h1>Full Lock Karting</h1><p id="status" role="status">Loading the game</p><button id="menu-full" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg><span>Full screen</span></button></header>
 
 <main id="menu" hidden>
   <div class="scroller">
@@ -69,8 +69,21 @@
   <table><tbody>
     <tr><td>Throttle, brake</td><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></td></tr><tr><td>Steer</td><td><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></td></tr>
     <tr><td>Reverse</td><td>Hold brake when stopped</td></tr><tr><td>Boost (electric)</td><td><kbd>Space</kbd></td></tr><tr><td>Gears down, up (KZ)</td><td><kbd>Q</kbd> <kbd>E</kbd></td></tr>
-    <tr><td>Change camera</td><td><kbd>C</kbd></td></tr><tr><td>Look behind</td><td><kbd>Shift</kbd> or <kbd>B</kbd></td></tr><tr><td>Racing line</td><td><kbd>L</kbd></td></tr><tr><td>Back on track</td><td><kbd>R</kbd></td></tr><tr><td>Pause, mute</td><td><kbd>Esc</kbd> <kbd>M</kbd></td></tr>
+    <tr><td>Change camera</td><td><kbd>C</kbd></td></tr><tr><td>Look behind</td><td><kbd>Shift</kbd> or <kbd>B</kbd></td></tr><tr><td>Racing line</td><td><kbd>L</kbd></td></tr><tr><td>Back on track</td><td><kbd>R</kbd></td></tr><tr><td>Full screen</td><td><kbd>F</kbd></td></tr><tr><td>Pause, mute</td><td><kbd>Esc</kbd> <kbd>M</kbd></td></tr>
   </tbody></table><p>A gamepad works too: triggers for pedals, left stick to steer. On a phone, drag anywhere on the left side to steer.</p><form method="dialog"><button class="main">Close</button></form></dialog>
+
+<dialog id="fullhelp"><h2 tabindex="-1" autofocus>Full screen</h2>
+  <div id="fh-phone"><p>On an iPhone, a web page can only fill the whole screen when you open it from your Home Screen.</p>
+    <ol class="steps">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.5 12 2.8l4 3.7M7 10H5v11h14V10h-2"/></svg><span>Tap <b>Share</b>. On newer iPhones it is behind the <b>•••</b> button.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg><span>Choose <b>Add to Home Screen</b>.</span></li>
+      <li><i>7</i><span>Start the game from its new icon.</span></li>
+    </ol>
+    <p>Rather stay in Safari? You can hide its bars for now.</p><button id="fh-swipe" type="button">Hide the bars</button></div>
+  <div id="fh-frame"><p>This app keeps its own bars around the game. The web version can fill the whole screen.</p><a class="go" href="https://honeycat6.github.io/GoKart-Racing-Game/index.html">Open the web version</a></div>
+  <form method="dialog"><button>Close</button></form></dialog>
+
+<div id="swipe" hidden><div><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 54V8M6 22 20 7l14 15"/></svg><p>Swipe up<small>to hide the browser's bars</small></p></div><button id="swipe-no" type="button">Cancel</button></div>
 
 <dialog id="guide"><h2 tabindex="-1" autofocus>Karting guide</h2>
   <h3>The karts</h3>

@@ -61,11 +61,16 @@ Turn on **Show frame rate** in the settings to see how a device copes.
 
 ## Full screen
 
-A full screen button appears during a race wherever the browser supports it. iPhones only allow it for video, so there the page uses a black surround instead. If you host the game yourself, opening it in Safari and choosing **Add to Home Screen** should run it without browser bars (the tags for this are in `index.html`).
+The **Full screen** button is in the menu and beside pause (or press F). What it does depends on the device:
+
+- **Desktop, Android, iPad:** real full screen
+- **iPhone:** browsers there only allow it for video, so the button explains **Add to Home Screen**, which opens the game with no bars. It can also hide Safari's bars for now, by asking for one swipe up
+- **Opened from the Home Screen:** already full screen, so there is no button
 
 ## Checks
 
     npm test                     # laps and full 12-kart races, no browser
     node test/flow.cjs weekend   # real page (also: trial, controls, classes; add 'phone' for the Light version). Needs npm start and Playwright
+    node test/fullscreen.cjs iphone   # also: installed, framed, desktop
 
 three.js (MIT) and the Barlow and DSEG fonts (OFL) are bundled in `vendor/`, with their licences beside them.
