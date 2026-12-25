@@ -1,0 +1,14 @@
+{
+  "name": "Full Lock Karting",
+  "short_name": "Full Lock",
+  "description": "3D go-kart racing with real karting rules.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

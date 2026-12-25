@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Full Lock Karting</title>
+<meta name="claude:search" content="A 3D go-kart racing game that runs in the browser. Pick a kart class (rental 4-stroke, electric, OK sprint or KZ shifter), one of three circuits, and race eleven rivals, run a race weekend or chase a ghost lap. Real karting rules: rolling and standing starts, flags, track limits and fairing penalties. Also: racing simulator, karting game, time trial.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Full Lock">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="loading">
+<canvas id="view" tabindex="0" aria-label="Race view"></canvas>
+
+<header id="title"><h1>Full Lock Karting</h1><p id="status" role="status">Loading the game</p></header>
+
+<main id="menu" hidden>
+  <div class="scroller">
+    <section><h2 id="h-kart">Kart</h2><div id="karts" class="tiles" role="radiogroup" aria-labelledby="h-kart"></div><p id="kart-info"></p><dl id="kart-spec"></dl></section>
+    <section><h2 id="h-track">Circuit</h2><div id="tracks" class="tiles three" role="radiogroup" aria-labelledby="h-track"></div><p id="track-info"></p></section>
+    <section><h2 id="h-event">Event</h2><div id="events" class="seg" role="radiogroup" aria-labelledby="h-event"></div><p id="event-info"></p>
+      <div class="fields" id="fields">
+        <label>Laps<select id="laps"><option>3</option><option selected>5</option><option>8</option><option>12</option></select></label>
+        <label>Rivals<select id="rivals"><option value="5">5</option><option value="8">8</option><option value="11" selected>11</option></select></label>
+        <label>Rival pace<select id="level"></select></label>
+        <label>Start from<select id="slot"><option value="front">Front row</option><option value="mid" selected>Mid grid</option><option value="back">Last place</option></select></label>
+        <label>Weather<select id="weather"><option value="dry" selected>Dry</option><option value="wet">Wet</option></select></label>
+      </div>
+    </section>
+    <section><h2 id="h-paint">Paint</h2><div id="paints" role="radiogroup" aria-labelledby="h-paint"></div></section>
+    <details id="setup"><summary>Driving aids and settings</summary>
+      <label class="tick"><input type="checkbox" id="aids" checked><span>Stability aid<small>Catches slides and stops the rear brake locking</small></span></label>
+      <label class="tick"><input type="checkbox" id="line" checked><span>Racing line<small>Green to go, yellow to lift, red to brake</small></span></label>
+      <label class="tick"><input type="checkbox" id="gears" checked><span>Automatic gears<small>KZ only. Turn off to shift with Q and E</small></span></label>
+      <label class="tick"><input type="checkbox" id="autogas" checked><span>Automatic throttle on touch<small>You steer and brake, the kart does the rest</small></span></label>
+      <label class="tick"><input type="checkbox" id="fps"><span>Show frame rate<small>Frames per second and drawing sharpness, during a race</small></span></label>
+      <div class="fields"><label>Volume<input type="range" id="volume" min="0" max="100" value="70"></label><label>Graphics<select id="quality"><option value="max">Sharpest</option><option value="high">Automatic</option><option value="low">Light</option></select></label></div>
+    </details>
+    <p class="share"><claude-share></claude-share> <claude-comment></claude-comment></p>
+  </div>
+  <footer><button id="go" class="main" type="button">Go racing</button><button id="open-guide" type="button">Karting guide</button><button id="open-keys" type="button">Controls</button></footer>
+</main>
+
+<div id="hud" hidden>
+  <div id="place"><b>1</b><span>of 12</span></div>
+  <div id="lapbox"><span id="lapno">Lap 1 of 5</span><span id="pen"></span></div>
+  <ol id="tower"></ol>
+  <canvas id="map" width="600" height="600" aria-hidden="true"></canvas>
+  <div id="signal"><div id="bulbs" hidden><i></i><i></i><i></i><i></i><i></i></div><div id="flag" hidden><i></i><span></span></div><p id="msg" role="status"></p></div>
+  <div id="dash"><div id="leds"></div>
+    <div class="lcd"><div class="spd"><b id="spd" data-g="888">0</b><small>km/h</small></div><div class="gear"><b id="gear" data-g="8">1</b><small>gear</small></div>
+      <div class="time"><b id="now" data-g="8:88.88">0:00.00</b><div><small>Last <b id="last">-:--.--</b></small><small id="delta-box">Best <b id="delta">-:--.--</b></small></div></div></div>
+    <div id="charge" hidden><i></i><span>Boost</span></div></div>
+  <button id="btn-pause" type="button" aria-label="Pause"><i></i><i></i></button>
+  <span id="meter" hidden></span>
+  <button id="btn-full" type="button" aria-label="Full screen" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
+  <div id="touch"><div id="pad"><i id="knob"></i><span>Steer</span></div><div id="pedals"><button id="t-boost" type="button" hidden>Boost</button><button id="t-brake" type="button">Brake</button><button id="t-gas" type="button">Throttle</button></div></div>
+</div>
+
+<section id="sheet" hidden aria-live="polite"><h2 id="sheet-title"></h2><p id="sheet-note"></p><div id="sheet-body"></div><footer id="sheet-actions"></footer></section>
+
+<dialog id="keys"><h2 tabindex="-1" autofocus>Controls</h2>
+  <table><tbody>
+    <tr><td>Throttle, brake</td><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></td></tr><tr><td>Steer</td><td><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></td></tr>
+    <tr><td>Reverse</td><td>Hold brake when stopped</td></tr><tr><td>Boost (electric)</td><td><kbd>Space</kbd></td></tr><tr><td>Gears down, up (KZ)</td><td><kbd>Q</kbd> <kbd>E</kbd></td></tr>
+    <tr><td>Change camera</td><td><kbd>C</kbd></td></tr><tr><td>Look behind</td><td><kbd>Shift</kbd> or <kbd>B</kbd></td></tr><tr><td>Racing line</td><td><kbd>L</kbd></td></tr><tr><td>Back on track</td><td><kbd>R</kbd></td></tr><tr><td>Pause, mute</td><td><kbd>Esc</kbd> <kbd>M</kbd></td></tr>
+  </tbody></table><p>A gamepad works too: triggers for pedals, left stick to steer. On a phone, drag anywhere on the left side to steer.</p><form method="dialog"><button class="main">Close</button></form></dialog>
+
+<dialog id="guide"><h2 tabindex="-1" autofocus>Karting guide</h2>
+  <h3>The karts</h3>
+  <p><b>Rental 4-strokes</b> make up to about 15 hp and adult ones top out near 70 km/h. <b>Electric rentals</b> such as the OTL Storm pair a 14 kW motor with a push-to-pass button. <b>OK</b> is the FIA's direct-drive class: no gearbox, a 16,000 rpm limiter, one rear brake and 150 kg minimum with the driver. <b>KZ</b> karts have a 125 cc engine of 40 to 50 hp, six gears, and reach 100 km/h in roughly 3.5 seconds.</p>
+  <h3>Why a kart needs to lift a wheel</h3>
+  <p>There is no differential. Both rear wheels are fixed to one axle and turn at the same speed, so the kart wants to go straight. Steering and cornering load tip it onto its outside wheels, the inside rear leaves the ground, and only then does it turn freely. Watch for it: every kart here does it.</p>
+  <h3>The circuits</h3>
+  <p>FIA Grade 1 kart circuits are at least 1,100 m long and 8 m wide, Grade 3 at least 800 m and 6 m. Lago Vento (1,150 m by 9 m) and Fellside (1,360 m by 8.4 m) are sized like the first, Container Quay (830 m by 7.6 m) like the second. All three are invented.</p>
+  <h3>A race weekend</h3>
+  <p>Real events run qualifying, then heats, then a final. Here you get three timed laps, one heat and a final. Each result sets the next grid.</p>
+  <h3>Starts</h3>
+  <p><b>Rolling (OK):</b> two columns, held at a steady pace. Stay in your lane until the red lights go out, which happens after the leaders cross the yellow line. Leave your lane early and it costs 5 seconds. <b>Standing (all others):</b> go when five red lights go out. In a petrol kart, press the throttle just before they do for a clean launch; hold it too long and the tyres spin.</p>
+  <h3>Penalties</h3>
+  <p><b>Fairing:</b> run into something too hard and the front fairing drops off its mounts. That is 5 seconds, applied at the flag, as in FIA and Rotax racing. <b>Track limits:</b> all four wheels past the white line without losing time counts as a strike. Two are warnings, the third and every one after costs 5 seconds. In qualifying and time trial the lap is deleted.</p>
+  <h3>Flags</h3>
+  <ul class="flags"><li><i style="background:#ffd400"></i><span><b>Yellow</b> Kart stopped or spun ahead. Be ready to lift.</span></li><li><i style="background:#1c5fd0"></i><span><b>Blue</b> You are about to be lapped. Let them by.</span></li><li><i class="bw"></i><span><b>Black and white</b> A warning, for track limits.</span></li><li><i class="ch"></i><span><b>Chequered</b> The leader has finished. You finish next time over the line.</span></li></ul>
+  <h3>Going faster</h3>
+  <p>Brake in a straight line, because the brakes act on the rear wheels and will swing the tail round. Give up a little entry speed to be early on the throttle, most of all in OK, where the engine bogs if you slow too much. Sit in another kart's slipstream on the straight and pull out at the braking zone.</p>
+  <h3>Sources</h3>
+  <p class="src"><a href="https://www.fiakarting.com/page/fia-karting-categories">FIA Karting categories</a>, <a href="https://www.fiakarting.com/sites/default/files/2025-11/Appendix%2013%20-%20Licence%20Criteria.pdf">FIA circuit licence criteria</a>, <a href="https://www.rotax-racing.com/assets/uploads/Regulations/RMC-Global-Sporting-Regulation-2026_Final_V1_Clean.pdf">Rotax MAX Challenge sporting rules</a>, <a href="https://flowracers.com/blog/go-kart-differential/">Flow Racers on differentials</a>, <a href="https://flowracers.com/blog/go-kart-racing-flags/">and flags</a>, <a href="https://otlkart.com/storm-efd-kart">OTL Storm</a>, <a href="https://gbsuperkarts.com/classinfo/classinfo-125kz">British Superkart Racing Club on KZ</a>. OK power and all handling figures are this game's own estimates.</p>
+  <form method="dialog"><button class="main">Close</button></form></dialog>
+
+<script type="module">
+  const say = (t) => (document.getElementById('status').textContent = t);
+  try { await import('./vendor/three.core.js'); say('Loading the karts'); await import('./src/main.js'); }
+  catch (e) { say('The game could not start: ' + e.message); console.error(e); }
+</script>
+</body>
+</html>

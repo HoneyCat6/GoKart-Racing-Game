@@ -1,0 +1,1 @@
+{ "name": "full-lock-karting", "private": true, "type": "module", "scripts": { "start": "node serve.mjs", "test": "node test/sharpness.mjs && node test/sim.mjs && node test/lap.mjs && node test/keys.mjs" } }

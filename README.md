@@ -1,1 +1,71 @@
 # GoKart-Racing-Game
+
+**Full Lock Karting**, a 3D go-kart racing game in three.js. No build step and no downloaded assets: karts, circuits, textures and sound are all generated in code.
+
+    npm start        # then open http://localhost:8080
+
+It must be served over HTTP (ES modules do not load from `file://`).
+
+## What is in it
+
+- **4 kart classes:** Club 4-stroke, Electric (with boost), OK sprint, KZ 6-speed
+- **3 circuits:** Lago Vento, Container Quay, Fellside (with a flyover), each dry or wet
+- **3 events:** race weekend (qualifying, heat, final), single race, time trial against your own ghost
+- Up to 11 rivals who use the same physics and controls as the player
+- Keyboard, touch and gamepad
+
+## What the research said, and where it went
+
+| Real karting | In the game |
+|---|---|
+| Rental 4-strokes make up to about 15 hp, near 70 km/h for adults [1] | Club: 15 hp, 72 km/h, bumper all round |
+| OTL Storm electric rental: 14 kW, about 72 km/h, push-to-pass button [2] | Electric: same power and speed, boost that drains and refills |
+| OK: direct drive, 16,000 rpm limiter, 150 kg minimum with driver, single rear brake [3] | OK: same figures. The engine bogs if you lose corner speed |
+| KZ: 125 cc, 6 gears, 40 to 50 hp, 0-100 km/h in about 3.5 s; KZ2 minimum 175 kg [3][4][5] | KZ: about 47 hp, 175 kg, front and rear brakes |
+| No differential: the inside rear wheel must lift for the kart to turn [6] | Modelled in `physics.js` and visible on every kart |
+| Grade 1 circuits: at least 1,100 m by 8 m. Grade 3: at least 800 m by 6 m [7] | 1,150 x 9 m, 1,360 x 8.4 m and 830 x 7.6 m |
+| Dislodged front fairing: automatic 5 s penalty [8] | Hit something hard and the nose drops: 5 s at the flag |
+| Leaving the start lane early: 5 s [9] | Same, on OK rolling starts |
+| Heats lead to a final [10] | Qualifying, one heat, final |
+| Yellow, blue, black-and-white and chequered flags [11] | On screen, with marshals waving yellow and blue |
+
+**Not from a source:** OK's power (about 42 hp), tyre grip, brake strength, the three-strike track-limits rule, which classes use rolling or standing starts, and the yellow line 25 m before the start are my own choices. The FIA rule PDFs could not be opened directly, only read as search extracts, so treat rule details as a good approximation and not as the rulebook.
+
+Sources: [1] [Kart racing, HandWiki](https://handwiki.org/wiki/Engineering:Kart_racing), [Kart Class](https://kartclass.com/blogs/news/speed-of-go-karts) · [2] [OTL Storm](https://otlkart.com/storm-efd-kart), [data sheet](https://kart1.com/wp-content/uploads/2020/06/2020-OTL-STORM-EFD-KART-Technical-Data-Sheet.pdf) · [3] [FIA Karting categories](https://www.fiakarting.com/page/fia-karting-categories) · [4] [British Superkart Racing Club](https://gbsuperkarts.com/classinfo/classinfo-125kz) · [5] [Flow Racers, 125cc speed](https://flowracers.com/blog/125cc-speed) · [6] [Flow Racers, differentials](https://flowracers.com/blog/go-kart-differential/) · [7] [FIA licence criteria](https://www.fiakarting.com/sites/default/files/2025-11/Appendix%2013%20-%20Licence%20Criteria.pdf) · [8] [Rotax MAX Challenge 2026](https://www.rotax-racing.com/assets/uploads/Regulations/RMC-Global-Sporting-Regulation-2026_Final_V1_Clean.pdf) · [9] [Auto Sport Québec karting commission](https://www.auto-sport-quebec.com/documents/content/uQUDGCi7Qae2mwhk5pKGVQoc3) · [10] [FIA, 2016 race format](https://api.fia.com/news/cik-fia-new-race-format-2016) · [11] [Flow Racers, flags](https://flowracers.com/blog/go-kart-racing-flags/)
+
+## Code
+
+| File | Job |
+|---|---|
+| `src/data.js` | **Start here to tune things:** classes, circuits, drivers, difficulty |
+| `src/track.js` | Turns circuit points into road, walls, kerbs and a racing line |
+| `src/physics.js` | Kart dynamics and collisions, 240 steps a second |
+| `src/ai.js` | Rival drivers |
+| `src/race.js` | Starts, timing, flags, penalties, results |
+| `src/world.js`, `kart.js`, `geo.js`, `effects.js` | Everything you see |
+| `src/sharpness.js` | Picks the drawing resolution. Backs off only on a steadily slow machine, and recovers |
+| `src/audio.js`, `input.js`, `ui.js`, `main.js` | Sound, controls, menus, game loop |
+
+To add a circuit, append an entry to `CIRCUITS` with a loop of `[x, z]` points and a length. Walls, kerbs, racing line and rival pace follow from it.
+
+## Phones
+
+Phones start on the **Light** graphics setting, which is a separate, cheaper way of drawing the same scene at 2 pixels per point:
+
+- shadows of trees, buildings and barriers are drawn once when a circuit loads (`bakeShade` in `world.js`). Only karts cast live ones
+- rivals are one merged shape up close and a simple stand-in beyond 26 m (`simplify` and `farGeo` in `kart.js`)
+- scenery uses cheaper lighting (`surface` in `world.js`), fewer triangles, and is skipped when far away
+- `sharpness.js` lowers resolution only if more than a fifth of frames arrive late
+
+Turn on **Show frame rate** in the settings to see how a device copes.
+
+## Full screen
+
+A full screen button appears during a race wherever the browser supports it. iPhones only allow it for video, so there the page uses a black surround instead. If you host the game yourself, opening it in Safari and choosing **Add to Home Screen** should run it without browser bars (the tags for this are in `index.html`).
+
+## Checks
+
+    npm test                     # laps and full 12-kart races, no browser
+    node test/flow.cjs weekend   # real page (also: trial, controls, classes; add 'phone' for the Light version). Needs npm start and Playwright
+
+three.js (MIT) and the Barlow and DSEG fonts (OFL) are bundled in `vendor/`, with their licences beside them.
