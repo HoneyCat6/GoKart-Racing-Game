@@ -16,7 +16,8 @@ export class Race {
     this.rolling = this.mode === 'race' && this.cls.start === 'rolling'; this.paceSpeed = 12.5;
     const lane = T.hw[0] * 0.48, poleSide = Math.sign(sample(T, T.line, T.n - 6)) || 1;
     this.cars = this.grid.map((id, slot) => {
-      const k = makeKart(this.cls, id); k.grip = this.grip; k.auto = id ? true : this.autoGears; k.assist = id ? true : this.aids;
+      const k = makeKart(this.cls, id); k.grip = this.grip; k.auto = id ? true : this.autoGears; k.assist = id ? true : this.aids; if (this.wet) { k.best = 46; k.heat = [32, 32]; } // wet tyres work, and wear out, at much lower temperatures
+     
       const D = makeDriver(id, (id ? this.pace : 0.88) * (this.cls.gears.length > 1 ? (T.def.id === 'quay' ? 0.95 : 0.98) : 1) * (this.wet ? 0.97 : 1), this.seed), side = slot % 2 ? -poleSide : poleSide; D.lane = side * lane;
       const e = { id, driver: DRIVERS[id], k, D, slot, lap: 0, prog: 0, top: 0, lapStart: 0, last: 0, best: 0, laps: [], sect: 0, sectors: [], splits: [], valid: true, strikes: 0, pen: 0, pens: [], done: false, finish: 0, out: null, ghost: 0, pos: slot + 1, press: null };
       let s;

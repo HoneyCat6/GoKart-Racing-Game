@@ -42,7 +42,7 @@ export function drive(T, k, D, prof, karts, time, dt, mode) {
   D.mistake -= dt; if (D.mistake < 0) { D.lapse = 0.7; D.mistake = 25 + D.r() * 90; } D.lapse = Math.max(0, D.lapse - dt);
   const wander = Math.sin(time * D.freq * 6.28 + D.wobble) * 0.3;
   const aim = sample(T, T.line, k.s + 3 + u * 0.3) + D.off + wander, lane = clamp(clamp(aim, left, Math.max(left, right)), -hw, hw);
-  const offLine = Math.abs(k.d - lineHere), target = Math.min(hold, sample(T, prof, k.s + u * (0.05 - D.lapse * 0.09)) * D.pace * (1 - Math.min(0.09, offLine * 0.012)) * (D.lapse ? 1.04 : 1));
+  const offLine = Math.abs(k.d - lineHere), target = Math.min(hold, sample(T, prof, k.s + u * (0.05 - D.lapse * 0.09)) * D.pace * Math.sqrt(k.tyre) * (1 - Math.min(0.09, offLine * 0.012)) * (D.lapse ? 1.04 : 1));
   follow(T, k, D, ctl, lane, target, false);
   ctl.boost = !!k.cls.boost && k.charge > (D.boosting ? 0.03 : 0.7) && Math.abs(sample(T, T.lineK, k.s + 14)) < 0.012 && ctl.throttle > 0.9; D.boosting = ctl.boost;
 

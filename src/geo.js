@@ -38,6 +38,28 @@ export const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map((p) => n
 export const cyl = (r1, r2, h, s = 16, open = false) => new THREE.CylinderGeometry(r1, r2, h, seg_(s, 5), 1, open);
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
+// A curved panel from a surface function f(u, v) -> [x, y, z]. Part of the same surface, lifted a hair, makes crisp graphics on it.
+export function skin(f, { u = [0, 1], v = [0, 1], nu = 12, nv = 8, lift = 0, slant = 0, lo = 3 } = {}) {
+  nu = seg_(nu, lo); nv = seg_(nv, lo); const P = new Float32Array((nu + 1) * (nv + 1) * 3), I = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const t = j / nv, V_ = v[0] + (v[1] - v[0]) * t, U_ = u[0] + (u[1] - u[0]) * (i / nu) + slant * (t - 0.5); a.fromArray(f(U_, V_));
+    if (lift) { const e = 0.004; b.fromArray(f(U_ + e, V_)).sub(c.fromArray(f(U_ - e, V_))); q.fromArray(f(U_, V_ + e)).sub(c.fromArray(f(U_, V_ - e))); a.addScaledVector(b.cross(q).normalize(), lift); }
+    a.toArray(P, (j * (nu + 1) + i) * 3);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * (nu + 1) + i; I.push(k, k + 1, k + nu + 1, k + 1, k + nu + 2, k + nu + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3)); return smoothNormals(g);
+}
+// A limb, body or pipe: a smooth path with an oval cross-section that changes along it. rows: [x, y, z, half-width, half-depth]
+// `fold` adds creases in the cloth; `caps` rounds off the ends.
+export function flesh(rows, { sides = 14, per = 5, fold = 0, side = [1, 0, 0], square = 2, caps = true } = {}) {
+  sides = seg_(sides, 6); per = seg_(per, 2); const path = new THREE.CatmullRomCurve3(rows.map((r) => new THREE.Vector3(r[0], r[1], r[2])), false, 'centripetal'), n = (rows.length - 1) * per, P = [], I = [], S = new THREE.Vector3(...side), t = new THREE.Vector3(), w = new THREE.Vector3(), d = new THREE.Vector3(), c = new THREE.Vector3(), at = (k, i) => { const q = Math.min(rows.length - 1.0001, k), a = Math.floor(q), f = q - a, m = f * f * (3 - 2 * f); return rows[a][i] + (rows[Math.min(a + 1, rows.length - 1)][i] - rows[a][i]) * m; };
+  const ring = (k, scale, push) => { const u = k / (rows.length - 1); path.getPoint(u, c); path.getTangent(u, t); c.addScaledVector(t, push); d.crossVectors(t, S).normalize(); w.crossVectors(d, t).normalize(); const hw = at(k, 3) * scale, hd = at(k, 4) * scale;
+    for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), e = 2 / square, crease = fold && scale > 0.9 ? 1 + fold * (Math.sin(k * 13 + 3 * a) * Math.sin(k * 7.3 + 1) + 0.6 * Math.sin(k * 23 - 2 * a)) : 1; const X = Math.sign(x) * Math.abs(x) ** e * hw * crease, Y = Math.sign(y) * Math.abs(y) ** e * hd * crease; P.push(c.x + w.x * X + d.x * Y, c.y + w.y * X + d.y * Y, c.z + w.z * X + d.z * Y); } };
+  const L = rows[0], M = rows[rows.length - 1], rings = []; if (caps) { ring(0, 0.03, -L[4] * 0.62); ring(0, 0.62, -L[4] * 0.48); } for (let j = 0; j <= n; j++) ring((j / n) * (rows.length - 1), 1, 0); if (caps) { ring(rows.length - 1, 0.62, M[4] * 0.48); ring(rows.length - 1, 0.03, M[4] * 0.62); }
+  const R = P.length / 3 / sides; for (let j = 0; j < R - 1; j++) for (let i = 0; i < sides; i++) { const a = j * sides + i, b = j * sides + ((i + 1) % sides); I.push(a, b, a + sides, b, b + sides, a + sides); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length), 3)); return smoothNormals(g);
+}
+
 export class Bag {
   constructor() { this.parts = []; }
   // at: {p:[x,y,z], r:[x,y,z], s:number|[x,y,z]}

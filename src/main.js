@@ -33,7 +33,7 @@ const lite = () => S.quality === 'low'; // the phone version: see surface() and 
 function resize() { setSharpness(); renderer.setPixelRatio(sharp.now.ratio); world?.setRich(sharp.now.rich); LOD.near = sharp.now.rich ? 26 : 16; LOD.shadows = sharp.now.rich; renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; place(); }
 const CHASE = [[3.35, 1.45, 3.6, 0.62], [5.8, 2.35, 3.4, 0.45]]; // chase and far cameras: distance behind, height, looking ahead, looking at height
 const baseFov = () => { const w = innerWidth / innerHeight; return w < 1 ? lerp(88, 66, clamp((w - 0.45) / 0.55, 0, 1)) : 62; };
-const EYES = { 2: [0, 0.98, -0.3, 0.17], 3: [0, 0.4, 0.95, 0.03] }; // driver's eyes and front bumper: left, up, forward, looking down
+const EYES = { 2: [0, 0.89, -0.27, 0.16], 3: [0, 0.4, 0.95, 0.03] }; // driver's eyes and front bumper: left, up, forward, looking down
 const eyeFov = () => { const across = Math.tan((49 * Math.PI) / 180); return clamp((Math.atan(across / (innerWidth / innerHeight)) * 360) / Math.PI, 46, 76); }; // about 98 degrees side to side, whatever the screen's shape
 function lift() { // how many pixels to raise the picture so the lap timer never covers the kart, on any screen
   const p = $('dash').getBoundingClientRect(), c = CHASE[S.cam]; if (!c || !p.height || p.top < innerHeight * 0.4) return 0;

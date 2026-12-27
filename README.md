@@ -29,9 +29,24 @@ It must be served over HTTP (ES modules do not load from `file://`).
 | Heats lead to a final [10] | Qualifying, one heat, final |
 | Yellow, blue, black-and-white and chequered flags [11] | On screen, with marshals waving yellow and blue |
 
-**Not from a source:** OK's power (about 42 hp), tyre grip, brake strength, the three-strike track-limits rule, which classes use rolling or standing starts, and the yellow line 25 m before the start are my own choices. The FIA rule PDFs could not be opened directly, only read as search extracts, so treat rule details as a good approximation and not as the rulebook.
+### How the kart drives
 
-Sources: [1] [Kart racing, HandWiki](https://handwiki.org/wiki/Engineering:Kart_racing), [Kart Class](https://kartclass.com/blogs/news/speed-of-go-karts) · [2] [OTL Storm](https://otlkart.com/storm-efd-kart), [data sheet](https://kart1.com/wp-content/uploads/2020/06/2020-OTL-STORM-EFD-KART-Technical-Data-Sheet.pdf) · [3] [FIA Karting categories](https://www.fiakarting.com/page/fia-karting-categories) · [4] [British Superkart Racing Club](https://gbsuperkarts.com/classinfo/classinfo-125kz) · [5] [Flow Racers, 125cc speed](https://flowracers.com/blog/125cc-speed) · [6] [Flow Racers, differentials](https://flowracers.com/blog/go-kart-differential/) · [7] [FIA licence criteria](https://www.fiakarting.com/sites/default/files/2025-11/Appendix%2013%20-%20Licence%20Criteria.pdf) · [8] [Rotax MAX Challenge 2026](https://www.rotax-racing.com/assets/uploads/Regulations/RMC-Global-Sporting-Regulation-2026_Final_V1_Clean.pdf) · [9] [Auto Sport Québec karting commission](https://www.auto-sport-quebec.com/documents/content/uQUDGCi7Qae2mwhk5pKGVQoc3) · [10] [FIA, 2016 race format](https://api.fia.com/news/cik-fia-new-race-format-2016) · [11] [Flow Racers, flags](https://flowracers.com/blog/go-kart-racing-flags/)
+`physics.js` works out the load on each of the four tyres and the speed of the one solid rear axle, 240 times a second. `node test/physics.mjs` checks it against published figures:
+
+| | Real karts | This game |
+|---|---|---|
+| Inside rear wheel leaves the ground | lifted in the case studied at 2 g cornering with light braking [12] | from about 1.65 g |
+| Cornering, sprint kart on good tyres | about 2 g [13] | 1.9 g |
+| Braking, rear brake only | about 1.0 g [14] | 0.96 g (OK) |
+| Braking, front and rear (KZ) | 1.6 to 1.9 g [15] | 1.7 g |
+| Braking, small 4-stroke kart | about 0.75 g [16] | 0.69 g |
+| Best tyre temperature | 75 to 85 C, falling off above [17] | peak at 80 C, starting at 48 C |
+
+The kart and driver were modelled from photographs on Wikimedia Commons: [a racing kart and driver from the side](https://commons.wikimedia.org/wiki/File:A_Racekart_driven_by_Sid_Mullasseril.jpg), [a Kosmic chassis](https://commons.wikimedia.org/wiki/File:Kosmic_TS28.JPG) and [a race helmet](https://commons.wikimedia.org/wiki/File:Dan_Ticktum_racing_in_2014.jpg). No photo is used in the game.
+
+**Not from a source:** OK's power (about 42 hp), rental kart grip, the exact shape of the tyre curves, the three-strike track-limits rule, which classes use rolling or standing starts, and the yellow line 25 m before the start are my own choices. The FIA rule PDFs could not be opened directly, only read as search extracts, so treat rule details as a good approximation and not as the rulebook.
+
+Sources: [1] [Kart racing, HandWiki](https://handwiki.org/wiki/Engineering:Kart_racing), [Kart Class](https://kartclass.com/blogs/news/speed-of-go-karts) · [2] [OTL Storm](https://otlkart.com/storm-efd-kart), [data sheet](https://kart1.com/wp-content/uploads/2020/06/2020-OTL-STORM-EFD-KART-Technical-Data-Sheet.pdf) · [3] [FIA Karting categories](https://www.fiakarting.com/page/fia-karting-categories) · [4] [British Superkart Racing Club](https://gbsuperkarts.com/classinfo/classinfo-125kz) · [5] [Flow Racers, 125cc speed](https://flowracers.com/blog/125cc-speed) · [6] [Flow Racers, differentials](https://flowracers.com/blog/go-kart-differential/) · [7] [FIA licence criteria](https://www.fiakarting.com/sites/default/files/2025-11/Appendix%2013%20-%20Licence%20Criteria.pdf) · [8] [Rotax MAX Challenge 2026](https://www.rotax-racing.com/assets/uploads/Regulations/RMC-Global-Sporting-Regulation-2026_Final_V1_Clean.pdf) · [9] [Auto Sport Québec karting commission](https://www.auto-sport-quebec.com/documents/content/uQUDGCi7Qae2mwhk5pKGVQoc3) · [10] [FIA, 2016 race format](https://api.fia.com/news/cik-fia-new-race-format-2016) · [11] [Flow Racers, flags](https://flowracers.com/blog/go-kart-racing-flags/) · [12] [Load transfers evaluation in competition go-kart, 2007](https://scispace.com/papers/load-transfers-evaluation-in-competition-go-kart-2eexv7yoy3) · [13] [PURPL, friction circle](https://purpl.app/blog/friction-circle-karting/) · [14] [Vroomkart](https://www.vroomkart.com/news/26869/hand-brake-yes-or-no) · [15] [PURPL, KZ braking](https://purpl.app/blog/kz-braking-technique/) · [16] [IRJMETS, 2025](https://www.irjmets.com/uploadedfiles/paper/issue_2_february_2025/68067/final/fin_irjmets1742236247.pdf) · [17] [TKART on tyre temperature](https://tkart.it/en/?p=134215)
 
 ## Code
 
@@ -39,7 +54,7 @@ Sources: [1] [Kart racing, HandWiki](https://handwiki.org/wiki/Engineering:Kart_
 |---|---|
 | `src/data.js` | **Start here to tune things:** classes, circuits, drivers, difficulty |
 | `src/track.js` | Turns circuit points into road, walls, kerbs and a racing line |
-| `src/physics.js` | Kart dynamics and collisions, 240 steps a second |
+| `src/physics.js` | Four-tyre kart dynamics, tyre heat and collisions, 240 steps a second |
 | `src/ai.js` | Rival drivers |
 | `src/race.js` | Starts, timing, flags, penalties, results |
 | `src/world.js`, `kart.js`, `geo.js`, `effects.js` | Everything you see |

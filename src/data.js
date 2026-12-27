@@ -3,22 +3,22 @@
 export const CLASSES = [
   {
     id: 'club', name: 'Club 4-stroke', short: 'Rental', blurb: 'Bumpers all round, one gear, forgiving tyres. Keep it flowing: every slide costs you.',
-    power: 11, mass: 245, top: 72, gears: [72], idle: 1500, maxRpm: 6000, torque: 'four', grip: 1.2, frontBrake: 0, brake: 0.62,
+    power: 11, mass: 245, top: 72, gears: [72], idle: 1500, maxRpm: 6000, torque: 'four', grip: 1.2, frontBrake: 0, brake: 0.7,
     start: 'standing', body: 'rental', sound: 'four', specs: { Power: '15 hp', 'Top speed': '72 km/h', Weight: '245 kg', Gears: 'Direct drive', Brakes: 'Rear only' },
   },
   {
     id: 'volt', name: 'Electric', short: 'Electric', blurb: 'All its torque from a standstill, plus an overtake button that empties fast and refills slowly.',
-    power: 14, mass: 285, top: 72, gears: [76], idle: 0, maxRpm: 7000, torque: 'electric', grip: 1.32, frontBrake: 0, brake: 0.7, boost: { power: 9, top: 86, time: 5, refill: 26 },
+    power: 14, mass: 285, top: 72, gears: [76], idle: 0, maxRpm: 7000, torque: 'electric', grip: 1.32, frontBrake: 0, brake: 0.76, boost: { power: 9, top: 86, time: 5, refill: 26 },
     start: 'standing', body: 'electric', sound: 'electric', specs: { Power: '14 kW + boost', 'Top speed': '72 km/h', Weight: '285 kg', Gears: 'Direct drive', Brakes: 'Rear only' },
   },
   {
     id: 'ok', name: 'OK sprint', short: 'OK', blurb: 'The world championship class. No gearbox, so if you lose corner speed the engine bogs and you wait.',
-    power: 31, mass: 150, top: 128, gears: [128], idle: 3500, maxRpm: 16000, torque: 'two', grip: 1.95, frontBrake: 0, brake: 1.3,
+    power: 31, mass: 150, top: 128, gears: [128], idle: 3500, maxRpm: 16000, torque: 'two', grip: 1.95, frontBrake: 0, brake: 1.4,
     start: 'rolling', body: 'sprint', sound: 'two', specs: { Power: 'about 42 hp', 'Top speed': '128 km/h', Weight: '150 kg', Gears: 'Direct drive', Brakes: 'Rear only' },
   },
   {
     id: 'kz', name: 'KZ shifter', short: 'KZ', blurb: 'Six gears and front brakes. Launches from the grid like a motorbike and punishes a lazy right foot.',
-    power: 35, mass: 175, top: 142, gears: [56, 74, 92, 109, 126, 143], idle: 4000, maxRpm: 14000, torque: 'two', grip: 1.95, frontBrake: 0.55, brake: 1.8,
+    power: 35, mass: 175, top: 142, gears: [56, 74, 92, 109, 126, 143], idle: 4000, maxRpm: 14000, torque: 'two', grip: 1.95, frontBrake: 0.66, brake: 1.85,
     start: 'standing', body: 'sprint', sound: 'two', specs: { Power: 'about 47 hp', 'Top speed': '142 km/h', Weight: '175 kg', Gears: '6-speed', Brakes: 'Front and rear' },
   },
 ];
