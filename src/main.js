@@ -30,18 +30,26 @@ function setSharpness() {
   sharp = S.quality === 'max' ? new Sharpness(Math.min(3, Math.max(own, Math.min(2, own * 1.5))), 1, true) : S.quality === 'low' ? new Sharpness(Math.min(own, 2), Math.min(own, 1.4)) : new Sharpness(Math.min(own, 2.5), Math.max(Math.min(own, 1), Math.min(own, 2.5) * 0.72));
 }
 const lite = () => S.quality === 'low'; // the phone version: see surface() and bakeShade() in world.js, simplify() in kart.js
-function resize() { setSharpness(); renderer.setPixelRatio(sharp.now.ratio); world?.setRich(sharp.now.rich); LOD.near = sharp.now.rich ? 26 : 16; LOD.shadows = sharp.now.rich; renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; place(); }
+// Opened from the Home Screen, iPads and iPhones can report the window shorter than it is, by the height of the status bar,
+// which leaves a black strip along the bottom. If the missing part is exactly that, draw into it.
+let vw = innerWidth, vh = innerHeight;
+function measure() {
+  const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; document.body.append(probe); const bar = parseFloat(getComputedStyle(probe).paddingTop) || 0; probe.remove();
+  const tall = matchMedia('(orientation: portrait)').matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), strip = navigator.standalone === true && bar > 0 && Math.abs(innerHeight + bar - tall) < 2 ? bar : 0;
+  vw = innerWidth; vh = innerHeight + strip; document.documentElement.style.setProperty('--strip', strip + 'px');
+}
+function resize() { measure(); setSharpness(); renderer.setPixelRatio(sharp.now.ratio); world?.setRich(sharp.now.rich); LOD.near = sharp.now.rich ? 26 : 16; LOD.shadows = sharp.now.rich; renderer.setSize(vw, vh, false); cam.aspect = vw / vh; place(); }
 const CHASE = [[3.35, 1.45, 3.6, 0.62], [5.8, 2.35, 3.4, 0.45]]; // chase and far cameras: distance behind, height, looking ahead, looking at height
-const baseFov = () => { const w = innerWidth / innerHeight; return w < 1 ? lerp(88, 66, clamp((w - 0.45) / 0.55, 0, 1)) : 62; };
+const baseFov = () => { const w = vw / vh; return w < 1 ? lerp(88, 66, clamp((w - 0.45) / 0.55, 0, 1)) : 62; };
 const EYES = { 2: [0, 0.89, -0.27, 0.16], 3: [0, 0.4, 0.95, 0.03] }; // driver's eyes and front bumper: left, up, forward, looking down
-const eyeFov = () => { const across = Math.tan((49 * Math.PI) / 180); return clamp((Math.atan(across / (innerWidth / innerHeight)) * 360) / Math.PI, 46, 76); }; // about 98 degrees side to side, whatever the screen's shape
+const eyeFov = () => { const across = Math.tan((49 * Math.PI) / 180); return clamp((Math.atan(across / (vw / vh)) * 360) / Math.PI, 46, 76); }; // about 98 degrees side to side, whatever the screen's shape
 function lift() { // how many pixels to raise the picture so the lap timer never covers the kart, on any screen
-  const p = $('dash').getBoundingClientRect(), c = CHASE[S.cam]; if (!c || !p.height || p.top < innerHeight * 0.4) return 0;
-  const [d, h, la, lh] = c, down = Math.atan((h - 0.02) / (d - 1)) - Math.atan((h - lh) / (d + la)), foot = innerHeight * (0.5 + Math.tan(down) / Math.tan((baseFov() * Math.PI) / 360) / 2); // where the rear bumper sits when standing still
-  return clamp(Math.round(foot - p.top + 6), 0, innerHeight * 0.2);
+  const p = $('dash').getBoundingClientRect(), c = CHASE[S.cam]; if (!c || !p.height || p.top < vh * 0.4) return 0;
+  const [d, h, la, lh] = c, down = Math.atan((h - 0.02) / (d - 1)) - Math.atan((h - lh) / (d + la)), foot = vh * (0.5 + Math.tan(down) / Math.tan((baseFov() * Math.PI) / 360) / 2); // where the rear bumper sits when standing still
+  return clamp(Math.round(foot - p.top + 6), 0, vh * 0.2);
 }
 function place() { // keep the showroom kart clear of the menu panel
-  if (mode === 'menu') { const wide = innerWidth > 820, w = innerWidth, h = innerHeight, p = $('menu').getBoundingClientRect(); if (wide || p.height > h * 0.9) cam.setViewOffset(w, h, p.width / 2, 0, w, h); else cam.setViewOffset(w, h, 0, p.height / 2 - h * 0.05, w, h); } else if (lift()) cam.setViewOffset(innerWidth, innerHeight, 0, lift(), innerWidth, innerHeight); else cam.clearViewOffset();
+  if (mode === 'menu') { const wide = vw > 820, w = vw, h = vh, p = $('menu').getBoundingClientRect(); if (wide || p.height > h * 0.9) cam.setViewOffset(w, h, p.width / 2, 0, w, h); else cam.setViewOffset(w, h, 0, p.height / 2 - h * 0.05, w, h); } else if (lift()) cam.setViewOffset(vw, vh, 0, lift(), vw, vh); else cam.clearViewOffset();
   cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -193,7 +201,7 @@ function camera(dt) {
   C.init = true; cam.fov = S.cam < 2 ? C.fov : eyeFov() + clamp(sp * 0.16 - 1, 0, 4) + (k.boosting ? 2 : 0); cam.updateProjectionMatrix();
 }
 function orbit(t) { // showroom
-  const m = models[1]; if (!m) return; const P = m.root.position, a = (models.r.me.k.h) + 0.62 + Math.sin(t * 0.16) * 0.55, narrow = innerWidth <= 820, asp = innerWidth / innerHeight, d = asp < 0.7 ? 7.2 : asp < 1 ? 5.8 : narrow ? 4.4 : 3.7; cam.position.set(P.x + Math.sin(a) * d, P.y + 1.12 + Math.sin(t * 0.11) * 0.2, P.z + Math.cos(a) * d); cam.lookAt(P.x, P.y + (narrow ? 0.52 : 0.46), P.z); cam.fov = narrow ? 44 : 42; cam.updateProjectionMatrix();
+  const m = models[1]; if (!m) return; const P = m.root.position, a = (models.r.me.k.h) + 0.62 + Math.sin(t * 0.16) * 0.55, narrow = vw <= 820, asp = vw / vh, d = asp < 0.7 ? 7.2 : asp < 1 ? 5.8 : narrow ? 4.4 : 3.7; cam.position.set(P.x + Math.sin(a) * d, P.y + 1.12 + Math.sin(t * 0.11) * 0.2, P.z + Math.cos(a) * d); cam.lookAt(P.x, P.y + (narrow ? 0.52 : 0.46), P.z); cam.fov = narrow ? 44 : 42; cam.updateProjectionMatrix();
 }
 
 // --- frame ---------------------------------------------------------------------------------------------
@@ -231,4 +239,4 @@ $('status').textContent = 'Building the circuit'; await new Promise((r) => setTi
 refresh = buildMenu(S, (what) => { save(); if (what === 'volume') { sound.setVolume(S.volume / 100); return; } if (what === 'quality') resize(); if (['cls', 'circuit', 'paint', 'weather', 'quality'].includes(what)) showroom(); if (what === 'fps') $('meter').hidden = !S.fps; if (what === 'autogas') touchUi(document.body.classList.contains('touch')); }, bestTime);
 $('go').onclick = go; $('open-guide').onclick = () => { $('guide').showModal(); $('guide').scrollTop = 0; }; $('open-keys').onclick = () => $('keys').showModal(); $('btn-pause').onclick = pause; $('view').addEventListener('pointerdown', () => { if (mode === 'race') $('view').focus({ preventScroll: true }); });
 $('meter').hidden = !S.fps; resize(); showroom(); document.body.classList.remove('loading'); resize(); requestAnimationFrame(frame);
-window.game = { S, advance, get sharp() { return sharp; }, get race() { return race; }, get mode() { return mode; }, get world() { return world; }, input, renderer, startSession, finish, showroom, get clock() { return clock; } };
+window.game = { S, advance, get sharp() { return sharp; }, get race() { return race; }, get mode() { return mode; }, get world() { return world; }, get models() { return models; }, input, renderer, startSession, finish, showroom, get clock() { return clock; } };

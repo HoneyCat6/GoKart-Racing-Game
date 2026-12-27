@@ -82,7 +82,7 @@ function bodyGeo(kind, paint, trim, suit) {
   b.pair(flesh([[0.133, 0.165, 0.625, 0.041, 0.042], [0.132, 0.19, 0.672, 0.042, 0.05], [0.13, 0.25, 0.71, 0.043, 0.038], [0.128, 0.315, 0.735, 0.042, 0.026]], { sides: 12, per: 3 }), boot, {}, 0.55); b.pair(flesh([[0.133, 0.15, 0.652, 0.043, 0.014], [0.131, 0.235, 0.735, 0.045, 0.012], [0.128, 0.325, 0.765, 0.042, 0.011]], { sides: 8, per: 3 }), dark, {}, 0.7);
   if (kind === 'sprint') {
     // rear bumper: tall black plastic, painted at the corners
-    b.add(skin(TAIL, { u: [1, -1], nu: 26, nv: 14 }), '#17191c', {}, 0.5); for (const s of [1, -1]) { b.add(skin(TAIL, { u: s > 0 ? [0.97, 0.5] : [-0.5, -0.97], v: [0.27, 0.62], nu: 7, nv: 6, lift: -0.003, lo: 2, slant: -s * 0.1 }), paint, {}, P); b.add(skin(TAIL, { u: s > 0 ? [0.47, 0.42] : [-0.42, -0.47], v: [0.27, 0.62], nu: 1, nv: 6, lift: -0.003, lo: 1, slant: -s * 0.1 }), trim, {}, P); }
+    b.add(skin(TAIL, { u: [1, -1], nu: 26, nv: 14 }), '#17191c', {}, 0.5); for (const s of [1, -1]) { b.add(skin(TAIL, { u: s > 0 ? [0.97, 0.5] : [-0.5, -0.97], v: [0.27, 0.62], nu: 7, nv: 6, lift: -0.0045, lo: 2, slant: -s * 0.1 }), paint, {}, P); b.add(skin(TAIL, { u: s > 0 ? [0.47, 0.42] : [-0.42, -0.47], v: [0.27, 0.62], nu: 1, nv: 6, lift: -0.0045, lo: 1, slant: -s * 0.1 }), trim, {}, P); }
     // two-stroke engine on the driver's right: crankcase, finned barrel, clutch, sprocket
     b.add(rbox(0.19, 0.17, 0.25, 0.035, 3), '#a3a8ae', { p: [-0.335, 0.175, -0.24] }, 0.38, 0.85); b.add(cyl(0.062, 0.062, 0.03, 20), '#c81e2a', { p: [-0.225, 0.17, -0.2], r: [0, 0, Math.PI / 2] }, 0.35, 0.5);
     b.add(cyl(0.056, 0.06, 0.19, 16), '#6e747b', { p: [-0.335, 0.345, -0.24] }, 0.45, 0.8); for (let i = 0; i < 8; i++) b.add(rbox(0.158 - Math.abs(i - 3.5) * 0.004, 0.0075, 0.178, 0.004, 1), '#8e949b', { p: [-0.335, 0.265 + i * 0.0225, -0.24] }, 0.36, 0.88);
@@ -146,13 +146,13 @@ function steerGeo(glove) { // the wheel with both hands on it, so they turn toge
   const b = new Bag(), R0 = 0.15; b.add(new THREE.TorusGeometry(R0, 0.0145, seg_(10, 4), seg_(34, 12), Math.PI * 1.6), BLACK, { r: [0, 0, -Math.PI * 0.3] }, 0.85); b.add(limb([-0.088, -0.121, 0], [0.088, -0.121, 0], 0.0145), BLACK, {}, 0.85);
   b.add(rbox(0.27, 0.034, 0.007, 0.003, 1), STEEL, { p: [0, 0.012, 0] }, 0.3, 0.85); b.add(rbox(0.034, 0.12, 0.007, 0.003, 1), STEEL, { p: [0, -0.055, 0] }, 0.3, 0.85); b.add(rbox(0.13, 0.082, 0.026, 0.011, 2), '#1c1f23', { p: [0, 0.03, -0.018] }, 0.45); b.add(box(0.1, 0.046, 0.004), '#b9c4ab', { p: [0, 0.033, -0.033] }, 0.35, 0, 0.35);
   for (const s of [1, -1]) { // four fingers round the rim, thumb inside, back of the hand towards the driver
-    const a0 = 0.16, X = Math.cos(a0) * R0 * s, Y = Math.sin(a0) * R0; b.add(flesh([[X + s * 0.012, Y - 0.05, -0.05, 0.026, 0.032], [X + s * 0.016, Y - 0.02, -0.036, 0.031, 0.041], [X + s * 0.012, Y + 0.022, -0.026, 0.027, 0.037]], { sides: 10, per: 3 }), glove, {}, 0.8); b.add(rbox(0.03, 0.042, 0.012, 0.005, 1), '#f2f1ea', { p: [X + s * 0.02, Y - 0.008, -0.066], r: [0, s * 0.2, 0] }, 0.7);
+    const a0 = 0.16, X = Math.cos(a0) * R0 * s, Y = Math.sin(a0) * R0; b.add(flesh([[X + s * 0.012, Y - 0.05, -0.05, 0.026, 0.032], [X + s * 0.016, Y - 0.02, -0.036, 0.031, 0.041], [X + s * 0.012, Y + 0.022, -0.026, 0.027, 0.037]], { sides: 10, per: 3 }), glove, {}, 0.8);
     for (let i = 0; i < 4; i++) { const y = Y - 0.034 + i * 0.0205; b.add(flesh([[X + s * 0.024, y, -0.028, 0.0098, 0.0098], [X + s * 0.027, y, 0.006, 0.0098, 0.0098], [X + s * 0.006, y, 0.026, 0.0095, 0.0095], [X - s * 0.016, y, 0.013, 0.0085, 0.0085]], { sides: 7, per: 2 }), glove, {}, 0.8); }
     b.add(flesh([[X - s * 0.004, Y + 0.008, -0.034, 0.012, 0.012], [X - s * 0.024, Y + 0.036, -0.018, 0.0105, 0.0105], [X - s * 0.026, Y + 0.052, -0.004, 0.009, 0.009]], { sides: 7, per: 2 }), glove, {}, 0.8);
   } return b.build();
 }
 const armGeo = (c, band) => { const b = new Bag(); b.add(flesh([[0, 0, -0.02, 0.062, 0.062], [0, 0, 0.3, 0.06, 0.063], [0, 0, 0.68, 0.052, 0.054], [0, 0, 1.0, 0.047, 0.048]], { sides: 12, per: 4, fold: 0.03 }), c, {}, 0.88); b.add(flesh([[0, 0, 0.36, 0.0645, 0.067], [0, 0, 0.6, 0.0595, 0.0615]], { sides: 12, per: 2, caps: false }), band, {}, 0.85); return b.build(); };
-const foreGeo = (c, glove, band) => { const b = new Bag(); b.add(flesh([[0, 0, 0, 0.049, 0.049], [0, 0, 0.35, 0.046, 0.045], [0, 0, 0.72, 0.036, 0.035]], { sides: 12, per: 4, fold: 0.03 }), c, {}, 0.88); b.add(flesh([[0, 0, 0.58, 0.044, 0.043], [0, 0, 0.7, 0.0405, 0.0395]], { sides: 12, per: 1, caps: false }), band, {}, 0.85); b.add(flesh([[0, 0, 0.66, 0.038, 0.037], [0, 0, 0.82, 0.034, 0.03], [0, 0, 0.97, 0.031, 0.027]], { sides: 10, per: 2 }), glove, {}, 0.8); return b.build(); };
+const foreGeo = (c, glove, band) => { const b = new Bag(); b.add(flesh([[0, 0, -0.03, 0.053, 0.053], [0, 0, 0.12, 0.0525, 0.052], [0, 0, 0.4, 0.045, 0.044], [0, 0, 0.62, 0.037, 0.036]], { sides: 12, per: 4, fold: 0.03 }), c, {}, 0.88); b.add(flesh([[0, 0, 0.57, 0.049, 0.048], [0, 0, 0.7, 0.0445, 0.0435]], { sides: 12, per: 1, caps: false }), band, {}, 0.85); b.add(flesh([[0, 0, 0.64, 0.039, 0.038], [0, 0, 0.82, 0.034, 0.03], [0, 0, 0.97, 0.031, 0.027]], { sides: 10, per: 2 }), glove, {}, 0.8); return b.build(); };
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _eu = new THREE.Euler(), Z = new THREE.Vector3(0, 0, 1);
 
@@ -181,8 +181,8 @@ export class KartModel {
     const pl = new THREE.Mesh(plate(id, [{ p: [0, 0.572, 0.575], r: [-1.08, 0, 0], w: 0.17, h: 0.19 }, { p: [0.6665, 0.142, -0.13], r: [0, Math.PI / 2, 0], w: 0.18, h: 0.125 }, { p: [-0.6665, 0.142, -0.13], r: [0, -Math.PI / 2, 0], w: 0.18, h: 0.125 }, { p: [0, cls.body === 'sprint' ? 0.18 : 0.17, rearZ], r: [0, Math.PI, 0], w: 0.19, h: 0.16 }]), plateMat); B.add(pl);
     this.torso = new THREE.Group(); B.add(this.torso); M(suitGeo(suit, trim), this.torso);
     this.head = M(headGeo(driver.helmet, trim === driver.helmet ? color : trim), this.torso); this.head.position.set(0, 0.79, -0.165);
-    this.steer = new THREE.Group(); this.steer.position.set(0, 0.55, 0.285); this.steer.rotation.x = 0.8; B.add(this.steer); this.wheel = M(steerGeo(glove), this.steer);
-    const ag = armGeo(suit, band), fg = foreGeo(suit, glove, band); this.arms = [1, -1].map((s) => ({ s, up: M(ag), fore: M(fg) })); this.spin = [0, 0]; this.roll = 0; this.lean = 0; this.look = 0; this.drop = 0; this.bump = 0; setDetail(1);
+    this.steer = new THREE.Group(); this.steer.position.set(0, 0.55, 0.285); this.steer.rotation.x = 0.8; B.add(this.steer); setDetail(paint ? Math.max(detail, 0.9) : lite ? 0.24 : detail); this.wheel = M(steerGeo(glove), this.steer);
+    setDetail(paint ? Math.max(detail, 0.9) : lite ? 0.24 : detail); const ag = armGeo(suit, band), fg = foreGeo(suit, glove, band); this.arms = [1, -1].map((s) => ({ s, up: M(ag), fore: M(fg) })); this.spin = [0, 0]; this.roll = 0; this.lean = 0; this.look = 0; this.drop = 0; this.bump = 0; setDetail(1);
     if (lite && !paint) this.simplify(farGeo(cls.body, color, trim, suit, driver.helmet), pl);
     else if (lite) for (const { up, fore } of this.arms) up.castShadow = fore.castShadow = this.wheel.castShadow = false;
   }
@@ -207,7 +207,7 @@ export class KartModel {
       this.roll2(k, dt, near); return; }
     this.lean += (gl - this.lean) * ease(7); this.torso.rotation.z = this.lean * 0.11 - this.roll * 0.4; this.torso.position.x = -this.lean * 0.02; this.torso.rotation.x = clamp(-k.ax * 0.0035, -0.05, 0.07);
     this.look += (clamp(k.steer * 1.5 + k.r * 0.16, -0.7, 0.7) - this.look) * ease(9); this.head.rotation.set(-this.torso.rotation.x + 0.05, this.look, -this.lean * 0.18, 'YXZ');
-    const turn = k.steer * 3.1; this.wheel.rotation.z = turn;
+    this.wheel.rotation.z = -k.steer * 2.3; // steering left (positive) turns the wheel anticlockwise as the driver sees it, about 60 degrees at full lock
     // a hard front impact knocks the fairing off its mounts
     this.drop += ((k.fairing ? 0 : 1) - this.drop) * ease(10); this.nose.rotation.set(this.drop * 0.24, 0, this.drop * 0.1); this.nose.position.set(this.drop * 0.03, 0.16 - this.drop * 0.055, 0.8 - this.drop * 0.09);
     this.steer.updateMatrix(); this.wheel.updateMatrix(); _m.multiplyMatrices(this.steer.matrix, this.wheel.matrix);

@@ -40,7 +40,7 @@ export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 // A curved panel from a surface function f(u, v) -> [x, y, z]. Part of the same surface, lifted a hair, makes crisp graphics on it.
 export function skin(f, { u = [0, 1], v = [0, 1], nu = 12, nv = 8, lift = 0, slant = 0, lo = 3 } = {}) {
-  nu = seg_(nu, lo); nv = seg_(nv, lo); const P = new Float32Array((nu + 1) * (nv + 1) * 3), I = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3();
+  lift *= 1 + 2.4 * (1 - Math.min(1, Q)); nu = seg_(nu, lo); nv = seg_(nv, lo); const P = new Float32Array((nu + 1) * (nv + 1) * 3), I = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3();
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const t = j / nv, V_ = v[0] + (v[1] - v[0]) * t, U_ = u[0] + (u[1] - u[0]) * (i / nu) + slant * (t - 0.5); a.fromArray(f(U_, V_));
     if (lift) { const e = 0.004; b.fromArray(f(U_ + e, V_)).sub(c.fromArray(f(U_ - e, V_))); q.fromArray(f(U_, V_ + e)).sub(c.fromArray(f(U_, V_ - e))); a.addScaledVector(b.cross(q).normalize(), lift); }
