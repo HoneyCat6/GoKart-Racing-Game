@@ -10,13 +10,14 @@ import { Effects } from './effects.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Sharpness } from './sharpness.js';
+import { Hands, HELP } from './hands.js';
 import { $, buildMenu, trackOf, Hud, say, sheet, closeSheet, raceTable, qualiTable, time } from './ui.js';
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('fulllock.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('fulllock.' + k, JSON.stringify(v)); } catch {} } };
 const coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)');
-const DEFAULTS = { cls: 'ok', circuit: 'lago', event: 'race', laps: '5', rivals: '11', level: 'rookie', slot: 'mid', weather: 'dry', paint: '#ffd400', aids: true, line: true, gears: true, autogas: true, fps: false, volume: '70', quality: coarse ? 'low' : 'high', cam: 0 };
+const DEFAULTS = { cls: 'ok', circuit: 'lago', event: 'race', laps: '5', rivals: '11', level: 'rookie', slot: 'mid', weather: 'dry', paint: '#ffd400', aids: true, line: true, gears: true, autogas: true, help: coarse ? 'medium' : 'off', fps: false, volume: '70', quality: coarse ? 'low' : 'high', cam: 0 };
 const saved = store.get('settings', {}), S = { ...DEFAULTS }; for (const k in DEFAULTS) if (typeof saved[k] === typeof DEFAULTS[k]) S[k] = saved[k]; // ignore anything unexpected
-if (!CLASSES.some((c) => c.id === S.cls)) S.cls = 'ok'; if (!CIRCUITS.some((c) => c.id === S.circuit)) S.circuit = 'lago';
+if (!CLASSES.some((c) => c.id === S.cls)) S.cls = 'ok'; if (!(S.help in HELP)) S.help = 'medium'; if (!CIRCUITS.some((c) => c.id === S.circuit)) S.circuit = 'lago';
 
 // --- renderer ---------------------------------------------------------------------------------
 // an opaque canvas saves the phone from blending every pixel with the page behind it
@@ -65,7 +66,7 @@ const input = new Input((what) => {
   if (what === 'mute') { S.volume = S.volume === '0' ? '70' : '0'; sound.setVolume(S.volume / 100); $('volume').value = S.volume; return; }
   if (mode !== 'race' || !race) return; const k = race.me.k;
   if (what === 'camera') { S.cam = (S.cam + 1) % 4; save(); place(); say(['Chase camera', 'Far camera', 'Driver\'s eyes', 'Front bumper'][S.cam], { hold: 0.9 }); }
-  if (what === 'reset' && race.phase === 'go' && !race.me.done) { race.rescue(race.me); say('Back on track', { hold: 1 }); }
+  if (what === 'reset' && race.phase === 'go' && !race.me.done) { race.rescue(race.me); hands.reset(); say('Back on track', { hold: 1 }); }
   if (what === 'line') { S.line = !S.line; $('line').checked = S.line; fx.guide(S.line); save(); }
   if (!k.auto && k.shift <= 0) { if (what === 'up' && k.gear < k.cls.gears.length - 1) { k.gear++; k.shift = 0.07; } if (what === 'down' && k.gear > 0 && k.u * 3.6 < k.cls.gears[k.gear - 1] * 1.05) { k.gear--; k.shift = 0.05; } }
 });
@@ -98,7 +99,7 @@ function showroom() { // the player's kart parked on the grid behind the menu
 
 function startSession(opt) {
   loadWorld(); closeSheet(); $('menu').hidden = true; $('hud').hidden = false; document.body.classList.add('racing'); document.activeElement?.blur?.(); $('view').focus({ preventScroll: true });
-  const pace = LEVELS.find((l) => l.id === S.level)?.pace ?? 0.9; race = new Race({ track: T, cls, pace, wet: S.weather === 'wet', aids: S.aids, autoGears: S.gears, seed, laps: +S.laps, ...opt }); race.opt = opt; mode = 'race'; setKarts(race); hud.reset(race, T); hud.flag(null); hud.bulbs(0);
+  const pace = LEVELS.find((l) => l.id === S.level)?.pace ?? 0.9; race = new Race({ track: T, cls, pace, wet: S.weather === 'wet', aids: S.aids, autoGears: S.gears, seed, laps: +S.laps, ...opt }); race.opt = opt; hands.reset(); mode = 'race'; setKarts(race); hud.reset(race, T); hud.flag(null); hud.bulbs(0);
   sound.start(); sound.setVolume(S.volume / 100); sound.duck(false); sound.voices = coarse || lite() ? 4 : 11; sound.setup(cls.sound, race.cars.length - 1); fx.guide(S.line); input.autoGas = S.autogas; touchUi(document.body.classList.contains('touch')); input.active = true; mode = 'race'; acc = 0; endAt = 0; warm = true; tele = null; rec = null; camState.init = false; place();
   ref = race.mode === 'race' ? null : store.get(bestKey(), null); if (ref && (!Array.isArray(ref.marks) || !Array.isArray(ref.path))) ref = null; if (race.mode === 'trial' && ref) makeGhost(ref);
   const petrol = cls.torque !== 'electric';
@@ -151,7 +152,7 @@ function finish() {
   else sheet(title, note, raceTable(rows), weekend ? [['Back to menu', showroom, 1]] : [[...again, 1], leave]);
 }
 const ord = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
-function pause() { if (mode !== 'race') return; mode = 'paused'; input.active = false; sound.duck(true); const acts = [['Resume', resume, 1], ['Restart', () => startSession(race.opt)]]; if (race.mode === 'quali') acts.push(['End session', finish]); acts.push(['Change camera', () => { S.cam = (S.cam + 1) % 4; save(); place(); $('sheet-note').hidden = false; $('sheet-note').textContent = `Camera: ${['chase', 'far', 'driver\'s eyes', 'front bumper'][S.cam]}`; }], ['Controls', () => $('keys').showModal()], ['Leave', showroom]); sheet('Paused', '', '', acts); }
+function pause() { if (mode !== 'race') return; mode = 'paused'; input.active = false; sound.duck(true); const acts = [['Resume', resume, 1], ['Restart', () => startSession(race.opt)]]; if (race.mode === 'quali') acts.push(['End session', finish]); acts.push(['Change camera', () => { S.cam = (S.cam + 1) % 4; save(); place(); $('sheet-note').hidden = false; $('sheet-note').textContent = `Camera: ${['chase', 'far', 'driver\'s eyes', 'front bumper'][S.cam]}`; }], [`Steering help: ${S.help}`, function () { const o = Object.keys(HELP); S.help = o[(o.indexOf(S.help) + 1) % o.length]; $('help').value = S.help; save(); this.textContent = `Steering help: ${S.help}`; }], ['Controls', () => $('keys').showModal()], ['Leave', showroom]); sheet('Paused', '', '', acts); }
 function resume() { closeSheet(); mode = 'race'; sharp.settle(30); input.active = true; input.down.clear(); sound.duck(false); $('view').focus({ preventScroll: true }); }
 
 // --- what race control tells us ---------------------------------------------------------------------
@@ -217,11 +218,18 @@ function frame(now) {
   if (mode === 'race' && sharp.frame(raw)) resize(); advance(Math.min(raw, 0.1));
   if (S.fps) { seen++; since += raw; if (since > 0.5) { $('meter').textContent = `${Math.round(seen / since)} fps at ${sharp.now.ratio.toFixed(1)}x`; seen = since = 0; } }
 }
+const hands = new Hands();
+function drive(c, e, dt) { // what the player does, through hands.js, to what the kart gets
+  const k = e.k, help = HELP[S.help] ?? 0; if (race.phase === 'grid' || e.done) { hands.reset(); return c; }
+  if (c.reverse || (!c.analog && !help)) return c;
+  const room = [-99, 99]; for (const o of race.cars) { if (o === e || Math.abs(o.k.y - k.y) > 1.6) continue; const g = mod(o.k.s - k.s + T.n / 2, T.n) - T.n / 2; if (Math.abs(g) > 3.4) continue; if (o.k.d > k.d) room[1] = Math.min(room[1], o.k.d - 1.45); else room[0] = Math.max(room[0], o.k.d + 1.45); } // never lean on a kart alongside
+  c.steer = hands.steer(c.steer, k, T, help, dt, { lane: race.phase === 'form' ? e.D.lane : null, room, keys: !c.analog, bow: c.bow }); c.analog = true; return c;
+}
 function advance(dt) {
   if (mode !== 'paused') clock += dt;
   if (race && (mode === 'race' || mode === 'results')) {
     const e = race.me, k = e.k; if (mode === 'race') {
-      ctl = input.read(k); acc += dt; let n = Math.floor(acc / STEP); acc -= n * STEP; while (n--) race.step(ctl); news(); const delta = record();
+      ctl = drive(input.read(k), e, dt); acc += dt; let n = Math.floor(acc / STEP); acc -= n * STEP; while (n--) race.step(ctl); news(); const delta = record();
       for (const c of race.cars) { c.k.ex = acc; if (c.bump) { if (c === e) { sound.hit(c.bump); camState.shake = calm.matches ? 0 : Math.min(0.12, c.bump * 0.018); if (c.bump > 2.5) fx.sparks(c.k.x, c.k.y, c.k.z, 8); } c.bump = 0; } }
       hud.fast(e, race, race.mode === 'race' ? e.best : ref?.time, delta); if ((hudT -= dt) < 0) { hudT = 0.1; hud.tick(e, race, ghost?.m.root.visible ? ghost : null); hud.flag(race.flag); if (e.wrong && !e.done) say('Wrong way', { sub: document.body.classList.contains('touch') ? 'turn round' : 'press R to get back on track', bad: true, hold: 0.6 }); world.setFlags(race.hazard?.k.s ?? null, k.blue ? k.s : null, race.phase === 'go' && race.clock < 4, clock); if (race.rolling && race.phase === 'form') hud.bulbs(5); }
       if (race.rolling && race.phase === 'form') world.setLights(5); if (race.mode === 'trial' && ghost) moveGhost(e.started ? race.clock - e.lapStart : 0, dt); if (endAt && clock > endAt) { endAt = 0; finish(); }

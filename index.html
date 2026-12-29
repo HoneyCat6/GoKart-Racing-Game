@@ -36,6 +36,7 @@
     <section><h2 id="h-paint">Paint</h2><div id="paints" role="radiogroup" aria-labelledby="h-paint"></div></section>
     <details id="setup"><summary>Driving aids and settings</summary>
       <label class="tick"><input type="checkbox" id="aids" checked><span>Stability aid<small>Catches slides and stops the rear brake locking</small></span></label>
+      <label class="pick"><span>Steering help<small>Follows the bends and settles you on the racing line. It goes with you when you steer away. Strong almost steers itself</small></span><select id="help"><option value="off">Off</option><option value="light">Light</option><option value="medium">Medium</option><option value="strong">Strong</option></select></label>
       <label class="tick"><input type="checkbox" id="line" checked><span>Racing line<small>Green to go, yellow to lift, red to brake</small></span></label>
       <label class="tick"><input type="checkbox" id="gears" checked><span>Automatic gears<small>KZ only. Turn off to shift with Q and E</small></span></label>
       <label class="tick"><input type="checkbox" id="autogas" checked><span>Automatic throttle on touch<small>You steer and brake, the kart does the rest</small></span></label>
@@ -70,7 +71,7 @@
     <tr><td>Throttle, brake</td><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></td></tr><tr><td>Steer</td><td><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></td></tr>
     <tr><td>Reverse</td><td>Hold brake when stopped</td></tr><tr><td>Boost (electric)</td><td><kbd>Space</kbd></td></tr><tr><td>Gears down, up (KZ)</td><td><kbd>Q</kbd> <kbd>E</kbd></td></tr>
     <tr><td>Change camera</td><td><kbd>C</kbd></td></tr><tr><td>Look behind</td><td><kbd>Shift</kbd> or <kbd>B</kbd></td></tr><tr><td>Racing line</td><td><kbd>L</kbd></td></tr><tr><td>Back on track</td><td><kbd>R</kbd></td></tr><tr><td>Full screen</td><td><kbd>F</kbd></td></tr><tr><td>Pause, mute</td><td><kbd>Esc</kbd> <kbd>M</kbd></td></tr>
-  </tbody></table><p>A gamepad works too: triggers for pedals, left stick to steer. On a phone, drag anywhere on the left side to steer.</p><form method="dialog"><button class="main">Close</button></form></dialog>
+  </tbody></table><p>A gamepad works too: triggers for pedals, left stick to steer. On a phone or tablet, drag anywhere on the left side to steer: small movements are gentle, big ones turn hard. To change how much the kart helps you hold the line, pause and tap Steering help.</p><form method="dialog"><button class="main">Close</button></form></dialog>
 
 <dialog id="fullhelp"><h2 tabindex="-1" autofocus>Full screen</h2>
   <div id="fh-phone"><p>On an iPhone, a web page can only fill the whole screen when you open it from your Home Screen.</p>

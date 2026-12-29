@@ -24,7 +24,7 @@ export function buildMenu(S, changed, best) {
   radios($('events'), EVENTS.map((e) => [e[0], e[1]]), S.event, (v) => { S.event = v; info(); changed('event'); });
   radios($('paints'), PAINTS.map((c, i) => [c, '', `style="--c:${c}" aria-label="${['Yellow', 'Red', 'Blue', 'Green', 'Orange', 'White', 'Graphite', 'Pink'][i]}"`]), S.paint, (v) => { S.paint = v; changed('paint'); });
   $('level').innerHTML = LEVELS.map((l) => `<option value="${l.id}">${l.name}</option>`).join('');
-  for (const id of ['laps', 'rivals', 'level', 'slot', 'weather', 'quality', 'volume']) { $(id).value = S[id]; $(id).addEventListener(id === 'volume' ? 'input' : 'change', () => { S[id] = $(id).value; info(); changed(id); }); }
+  for (const id of ['laps', 'rivals', 'level', 'slot', 'weather', 'quality', 'volume', 'help']) { $(id).value = S[id]; $(id).addEventListener(id === 'volume' ? 'input' : 'change', () => { S[id] = $(id).value; info(); changed(id); }); }
   for (const id of ['aids', 'line', 'gears', 'autogas', 'fps']) { $(id).checked = S[id]; $(id).addEventListener('change', () => { S[id] = $(id).checked; changed(id); }); } info(); return info;
 }
 

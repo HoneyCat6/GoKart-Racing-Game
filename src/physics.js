@@ -104,7 +104,7 @@ export function stepKart(T, k, ctl, dt) {
   const cap0 = base * warmF * gl * hold(fl), cap1 = base * warmF * gr * hold(fr), cap2 = base * warmR * gl * hold(rl), cap3 = base * warmR * gr * hold(rr), capR = (cap2 + cap3) * LONG;
 
   // brakes. The driving aid keeps enough rear grip in hand to follow the steering
-  const dir = u > 0.15 ? 1 : u < -0.15 ? -1 : 0, bf = c.brake * W * ctl.brake, needR = Math.min(0.96, Math.abs(k.sr) / PEAK_A), room = k.assist ? Math.max(0.22, Math.sqrt(1 - needR * needR)) * 0.97 : ctl.analog ? 9 : 0.92;
+  const dir = u > 0.15 ? 1 : u < -0.15 ? -1 : 0, bf = c.brake * W * ctl.brake, needR = Math.min(0.96, Math.abs(k.sr) / PEAK_A), room = k.assist ? Math.max(0.22, Math.sqrt(1 - needR * needR)) * 0.97 : ctl.tap ? 0.92 : 9;
   let stop = bf * (1 - c.frontBrake) + engineBrake; stop = Math.min(stop, capR * room); drive = clamp(drive, -capR * room, capR * room);
 
   // the solid axle: one speed, two tyres whose patches of road pass at different speeds. Solved implicitly, as it is very stiff
@@ -141,7 +141,7 @@ export function stepKart(T, k, ctl, dt) {
   // Without it a trace is left, more of it for keys, which cannot be pressed gently
   if (u > 3) {
     const fair = Math.min(Math.abs((u * tan) / WB), (base * 1.0 * G) / u) * Math.sign(k.steer), extra = k.r - fair, beta = Math.atan2(k.v, u), tail = Math.sign(extra) === Math.sign(k.r) || Math.sign(k.r) !== Math.sign(k.steer) ? extra : 0;
-    rAcc -= tail * (k.assist ? 12 : ctl.analog ? 3 : 9); if (k.assist) rAcc += (fair - k.r) * 7; const wide = Math.abs(beta) - (k.assist ? 0.1 : 0.26); if (wide > 0) rAcc += Math.sign(beta) * wide * (k.assist ? 60 : 16);
+    rAcc -= tail * (k.assist ? 12 : ctl.tap ? 9 : 3); if (k.assist) rAcc += (fair - k.r) * 7; const wide = Math.abs(beta) - (k.assist ? 0.1 : 0.26); if (wide > 0) rAcc += Math.sign(beta) * wide * (k.assist ? 60 : 16);
   }
   k.ax += (clamp(ax, -30, 30) - k.ax) * Math.min(1, dt * 26); k.ay += (ay - k.ay) * Math.min(1, dt * 26);
   k.u += (ax + k.v * k.r) * dt; k.v += (ay - k.u * k.r) * dt; k.r += rAcc * dt;

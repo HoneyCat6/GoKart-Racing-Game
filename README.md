@@ -58,6 +58,7 @@ Sources: [1] [Kart racing, HandWiki](https://handwiki.org/wiki/Engineering:Kart_
 | `src/ai.js` | Rival drivers |
 | `src/race.js` | Starts, timing, flags, penalties, results |
 | `src/world.js`, `kart.js`, `geo.js`, `effects.js` | Everything you see |
+| `src/hands.js` | From thumb, stick or keys to the steering wheel: gentle small movements and the Steering help setting |
 | `src/sharpness.js` | Picks the drawing resolution. Backs off only on a steadily slow machine, and recovers |
 | `src/audio.js`, `input.js`, `ui.js`, `main.js` | Sound, controls, menus, game loop |
 
