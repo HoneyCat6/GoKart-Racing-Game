@@ -16,11 +16,11 @@ function radios(box, items, value, pick) {
 
 export function buildMenu(S, changed, best) {
   const info = () => {
-    const c = CLASSES.find((q) => q.id === S.cls), t = CIRCUITS.find((q) => q.id === S.circuit), b = best(); $('kart-info').textContent = c.blurb; $('kart-spec').innerHTML = Object.entries(c.specs).filter(([k]) => k !== 'Top speed').map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    const c = CLASSES.find((q) => q.id === S.cls), t = CIRCUITS.find((q) => q.id === S.circuit), b = best(); $('weather').options[1].text = t.ground === 'snow' ? 'Snowfall' : 'Wet'; $('kart-info').textContent = c.blurb; $('kart-spec').innerHTML = Object.entries(c.specs).filter(([k]) => k !== 'Top speed').map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     $('track-info').textContent = `${t.blurb} ${b ? `Your best ${S.weather === 'wet' ? 'wet ' : ''}lap in this kart: ${time(b)}.` : ''}`; $('event-info').textContent = EVENTS.find((e) => e[0] === S.event)[2]; for (const id of ['rivals', 'slot', 'laps', 'level']) $(id).parentElement.hidden = S.event === 'trial' || (id === 'slot' && S.event === 'weekend');
   };
   radios($('karts'), CLASSES.map((c) => [c.id, `${c.name}<small>${c.specs['Top speed']}</small>`]), S.cls, (v) => { S.cls = v; info(); changed('cls'); });
-  radios($('tracks'), CIRCUITS.map((c) => { const T = trackOf(c.id), o = outline(T, 120, 70, 6); let d = ''; for (let i = 0; i < T.n; i += 6) d += (i ? 'L' : 'M') + o.p(T.x[i], T.z[i]).map((v) => v.toFixed(1)).join(' '); return [c.id, `<svg viewBox="0 0 120 70" aria-hidden="true"><path d="${d}Z"/></svg>${c.name}<small>${c.length.toLocaleString('en')} m</small>`]; }), S.circuit, (v) => { S.circuit = v; info(); changed('circuit'); });
+  radios($('tracks'), CIRCUITS.map((c) => { const T = buildTrack(c, { plain: true }), o = outline(T, 120, 70, 6); let d = ''; for (let i = 0; i < T.n; i += 6) d += (i ? 'L' : 'M') + o.p(T.x[i], T.z[i]).map((v) => v.toFixed(1)).join(' '); return [c.id, `<svg viewBox="0 0 120 70" aria-hidden="true"><path d="${d}Z"/></svg>${c.name}<small>${c.length.toLocaleString('en')} m</small>`]; }), S.circuit, (v) => { S.circuit = v; info(); changed('circuit'); });
   radios($('events'), EVENTS.map((e) => [e[0], e[1]]), S.event, (v) => { S.event = v; info(); changed('event'); });
   radios($('paints'), PAINTS.map((c, i) => [c, '', `style="--c:${c}" aria-label="${['Yellow', 'Red', 'Blue', 'Green', 'Orange', 'White', 'Graphite', 'Pink'][i]}"`]), S.paint, (v) => { S.paint = v; changed('paint'); });
   $('level').innerHTML = LEVELS.map((l) => `<option value="${l.id}">${l.name}</option>`).join('');

@@ -25,7 +25,7 @@ if (!CLASSES.some((c) => c.id === S.cls)) S.cls = 'ok'; if (!(S.help in HELP)) S
 const context = $('view').getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' });
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), ...(context ? { context } : {}) });
 renderer.shadowMap.enabled = true; installGrade(renderer);
-const colours = () => setGrade(S.colours === 'cinematic' ? (S.weather === 'wet' ? 'wet' : S.circuit) : 'none');
+const colours = () => setGrade(S.colours === 'cinematic' ? (S.weather === 'wet' && S.circuit !== 'nord' ? 'wet' : S.circuit) : 'none');
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, 2600), hud = new Hud(), sound = new Sound(); let sharp, sharpKey = '';
 // Full resolution is the screen's own pixels. Only the Light setting may draw fewer than one per CSS pixel; Sharpest draws extra and smooths them down.
 function setSharpness() {
@@ -81,7 +81,7 @@ const save = () => store.set('settings', S);
 // --- building a session -------------------------------------------------------------------------
 function loadWorld() {
   T = trackOf(S.circuit); cls = CLASSES.find((c) => c.id === S.cls); const key = `${S.circuit}|${S.weather}|${S.quality}`;
-  if (key !== worldKey) { clearKarts(); fx?.dispose(); fx = null; world?.dispose(); world = new World(scene, renderer, T, { wet: S.weather === 'wet', quality: S.quality, standing: cls.start === 'standing' }); worldKey = key; world.setRich(sharp.now.rich); fx = new Effects(scene, T, { wet: S.weather === 'wet', smoke: world.th.smoke, max: lite() ? 130 : 420, lite: lite() }); }
+  if (key !== worldKey) { clearKarts(); fx?.dispose(); fx = null; world?.dispose(); world = new World(scene, renderer, T, { wet: S.weather === 'wet', quality: S.quality, standing: cls.start === 'standing' }); worldKey = key; world.setRich(sharp.now.rich); fx = new Effects(scene, T, { wet: S.weather === 'wet', smoke: world.th.smoke, dust: world.th.dust, snow: T.def.ground === 'snow', max: lite() ? 130 : 420, lite: lite() }); }
   colours(); world.setStart(cls.start === 'standing'); world.setLights(0); prof = speedProfile(T, cls, S.weather === 'wet' ? 0.68 : 1);
 }
 function clearKarts() { models.forEach((m) => m.dispose()); models = []; wheels?.dispose(); wheels = null; dropGhost(); }
@@ -238,7 +238,7 @@ function advance(dt) {
       fx.updateGuide(k, prof);
     }
     race.cars.forEach((c, i) => { const d = Math.hypot(c.k.x - cam.position.x, c.k.z - cam.position.z); models[i].update(c.k, sample(T, T.slope, c.k.s), dt, clock, c === e || d < (lite() ? LOD.near : 45)); if (mode === 'race') fx.kart(c.k, c.id, d < (lite() ? 30 : 60)); }); wheels.flush(); if (mode === 'race') camera(dt); vel.set(Math.sin(k.h) * k.u, 0, Math.cos(k.h) * k.u); focus.set(k.x + Math.sin(k.h) * 9, k.y, k.z + Math.cos(k.h) * 9);
-    const rh = Math.atan2(k.x - cam.position.x, k.z - cam.position.z); if (mode === 'race') sound.update(k, race.cars.filter((c) => c !== e), { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: -Math.cos(rh), rz: Math.sin(rh) }, S.weather === 'wet');
+    const rh = Math.atan2(k.x - cam.position.x, k.z - cam.position.z); if (mode === 'race') sound.update(k, race.cars.filter((c) => c !== e), { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: -Math.cos(rh), rz: Math.sin(rh) }, S.weather === 'wet', T.def.ground === 'snow');
   } else if (mode === 'menu' && models.length) { orbit(calm.matches ? 2 : clock); focus.copy(models[1].root.position); vel.set(0, 0, 0); }
   if (!world) return; world.update(clock, focus); fx.update(mode === 'paused' ? 0 : dt, clock, cam.position, renderer.domElement.height * 0.9, vel); gradeSize(renderer.domElement.width, renderer.domElement.height); renderer.render(scene, cam);
 }

@@ -10,6 +10,9 @@ export const LOOKS = {
   lago: { shadow: [-0.03, 0.002, 0.032], light: [0.075, 0.022, -0.07], lift: 0.012, contrast: 0.52, colour: 0.22, corner: 0.3 }, // late sun on the lake: golden light, teal shadows
   quay: { shadow: [-0.05, 0.007, 0.046], light: [0.07, 0.012, -0.045], lift: 0.02, contrast: 0.6, colour: 0.24, corner: 0.34 }, // docks at dusk: orange against deep blue
   fell: { shadow: [-0.026, 0.004, 0.022], light: [0.06, 0.022, -0.045], lift: 0.014, contrast: 0.5, colour: -0.04, corner: 0.32 }, // mountain forest: cool green depth, pale warm sky
+  mesa: { shadow: [-0.012, -0.004, 0.03], light: [0.06, 0.016, -0.06], lift: 0.014, contrast: 0.5, colour: 0.12, corner: 0.3 }, // desert heat: amber rock, cool violet shade
+  cay: { shadow: [-0.034, 0.012, 0.03], light: [0.04, 0.02, -0.03], lift: 0.01, contrast: 0.5, colour: 0.2, corner: 0.24 }, // tropics: clear turquoise, warm sand
+  nord: { shadow: [-0.028, 0.002, 0.045], light: [0.05, 0.01, -0.03], lift: 0.02, contrast: 0.5, colour: 0.16, corner: 0.36 }, // polar night: blue snow, amber windows
   wet: { shadow: [-0.034, -0.002, 0.036], light: [-0.035, 0.004, 0.04], lift: 0.016, contrast: 0.6, colour: 0.05, corner: 0.36 }, // rain: steel blue
 };
 

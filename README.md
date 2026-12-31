@@ -9,7 +9,7 @@ It must be served over HTTP (ES modules do not load from `file://`).
 ## What is in it
 
 - **4 kart classes:** Club 4-stroke, Electric (with boost), OK sprint, KZ 6-speed
-- **3 circuits:** Lago Vento, Container Quay, Fellside (with a flyover), each dry or wet
+- **6 circuits,** each dry or wet: Lago Vento (Italian lake), Container Quay (docks at dusk), Fellside (pine hills, with a flyover), Red Mesa (desert canyon, with a stone arch), Coral Cay (tropical island) and Nordlys (snowy village under the northern lights, where wet means snowfall)
 - **3 events:** race weekend (qualifying, heat, final), single race, time trial against your own ghost
 - Up to 11 rivals who use the same physics and controls as the player
 - Keyboard, touch and gamepad
@@ -23,7 +23,7 @@ It must be served over HTTP (ES modules do not load from `file://`).
 | OK: direct drive, 16,000 rpm limiter, 150 kg minimum with driver, single rear brake [3] | OK: same figures. The engine bogs if you lose corner speed |
 | KZ: 125 cc, 6 gears, 40 to 50 hp, 0-100 km/h in about 3.5 s; KZ2 minimum 175 kg [3][4][5] | KZ: about 47 hp, 175 kg, front and rear brakes |
 | No differential: the inside rear wheel must lift for the kart to turn [6] | Modelled in `physics.js` and visible on every kart |
-| Grade 1 circuits: at least 1,100 m by 8 m. Grade 3: at least 800 m by 6 m [7] | 1,150 x 9 m, 1,360 x 8.4 m and 830 x 7.6 m |
+| Grade 1 circuits: at least 1,100 m by 8 m. Grade 3: at least 800 m by 6 m [7] | Grade 1 size: 1,150 x 9 m, 1,360 x 8.4 m, 1,460 x 9.4 m, 1,180 x 8.4 m. Grade 3 size: 830 x 7.6 m, 980 x 8.6 m |
 | Dislodged front fairing: automatic 5 s penalty [8] | Hit something hard and the nose drops: 5 s at the flag |
 | Leaving the start lane early: 5 s [9] | Same, on OK rolling starts |
 | Heats lead to a final [10] | Qualifying, one heat, final |
@@ -59,11 +59,12 @@ Sources: [1] [Kart racing, HandWiki](https://handwiki.org/wiki/Engineering:Kart_
 | `src/race.js` | Starts, timing, flags, penalties, results |
 | `src/world.js`, `kart.js`, `geo.js`, `effects.js` | Everything you see |
 | `src/hands.js` | From thumb, stick or keys to the steering wheel: gentle small movements and the Steering help setting |
+| `src/venues.js` | Land, buildings and plants of Red Mesa, Coral Cay and Nordlys |
 | `src/grade.js` | Cinematic colour for each circuit and for rain, inside the tone mapping step, so there is no extra pass over the screen. Colours: Natural turns it off |
 | `src/sharpness.js` | Picks the drawing resolution. Backs off only on a steadily slow machine, and recovers |
 | `src/audio.js`, `input.js`, `ui.js`, `main.js` | Sound, controls, menus, game loop |
 
-To add a circuit, append an entry to `CIRCUITS` with a loop of `[x, z]` points and a length. Walls, kerbs, racing line and rival pace follow from it.
+To add a circuit, append an entry to `CIRCUITS` with a loop of `[x, z]` points and a length. Walls, kerbs, racing line and rival pace follow from it. `ground` (grass, concrete, sand, snow) sets how it drives off the road. A new look needs three things under the same `theme` name: colours in `THEMES` (`world.js`), scenery in `VENUES` (`venues.js`) and a grade in `LOOKS` (`grade.js`).
 
 ## Phones
 

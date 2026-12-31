@@ -42,7 +42,7 @@ function smoothLoop(a, r, passes = 1) {
 }
 const minLoop = (a, r) => { const n = a.length, o = new Float64Array(n); for (let i = 0; i < n; i++) { let m = Infinity; for (let j = -r; j <= r; j++) m = Math.min(m, a[mod(i + j, n)]); o[i] = m; } return o; };
 
-export function buildTrack(def) {
+export function buildTrack(def, { plain = false } = {}) { // plain: only the centre line, for drawing a small map
   // 1. dense spline, scaled so the lap has the length the circuit asks for
   const pts = def.points, dense = [];
   for (let i = 0; i < pts.length; i++) for (let j = 0; j < 60; j++) dense.push(splinePoint(pts, i, j / 60));
@@ -70,7 +70,7 @@ export function buildTrack(def) {
     T.tx[i] = dx / l; T.tz[i] = dz / l; T.h[i] = Math.atan2(dx, dz); T.hw[i] = def.width / 2;
   }
   for (let i = 0; i < n; i++) T.k[i] = wrapAngle(T.h[(i + 1) % n] - T.h[mod(i - 1, n)]) / (2 * ds);
-  T.k = smoothLoop(T.k, 2, 2);
+  T.k = smoothLoop(T.k, 2, 2); if (plain) return T;
 
   // 3. elevation: [lap fraction, metres] keys, cosine blended
   const E = (def.elevation || [[0, 0]]).slice().sort((a, b) => a[0] - b[0]);

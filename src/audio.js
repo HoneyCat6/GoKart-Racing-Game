@@ -34,7 +34,7 @@ export class Sound {
   clear() { for (const e of [this.me, ...this.others]) if (e) { try { e.s.stop(); } catch {} e.g.disconnect(); } this.me = null; this.others = []; }
 
   // k: my kart; list: rivals [{k}]; cam: camera position and right vector
-  update(k, list, cam, wet) {
+  update(k, list, cam, wet, snow) {
     if (!this.ready || !this.me) return; const c = this.ctx, t = c.currentTime; if (t < this.next) return; this.next = t + 0.033; // thirty updates a second is plenty
     // each change is an event the audio engine has to keep track of, so leave out the ones nobody could hear
     const set = (p, v, s = 0.03) => { if (p.sent !== undefined && Math.abs(v - p.sent) <= Math.abs(p.sent) * 0.012 + 1e-4) return; p.sent = v; p.setTargetAtTime(v, t, s); }, sp = Math.hypot(k.u, k.v), n = clamp(k.rpm / k.cls.maxRpm, 0, 1.1), e = this.me;
@@ -43,7 +43,7 @@ export class Sound {
     if (this.others.length < list.length) this.share(list, cam);
     this.others.forEach((o, i) => { const q = (this.others.length < list.length ? o.car : list[i])?.k; if (!q) return set(o.g.gain, 0); const dx = q.x - cam.x, dz = q.z - cam.z, d = Math.hypot(dx, dz, q.y - cam.y) + 0.1, vx = Math.sin(q.h) * q.u - Math.sin(k.h) * k.u, vz = Math.cos(q.h) * q.u - Math.cos(k.h) * k.u, close = -(vx * dx + vz * dz) / d; set(o.s.playbackRate, Math.max(0.12, (q.rpm / o.ref) * clamp(1 + close / 200, 0.75, 1.3))); set(o.g.gain, d > 70 ? 0 : (elec ? 0.06 : 0.17) * (0.5 + q.throttle * 0.5) / (1 + d * 0.3), 0.05); set(o.f.frequency, 500 + 4200 / (1 + d * 0.08)); if (o.p) set(o.p.pan, clamp((dx * cam.rx + dz * cam.rz) / d, -0.9, 0.9)); });
     const slide = clamp(Math.max(k.slideR * 4, k.slideF * 3) + (k.lock ? 0.6 : 0), 0, 1) * (k.off ? 0.15 : 1), lat = clamp(Math.abs(k.ay) / (k.cls.grip * 9.81) - 0.72, 0, 0.3); set(this.squeal.g.gain, wet ? slide * 0.03 : slide * 0.2, 0.05); set(this.squeal.f.frequency, 860 + sp * 14 + slide * 240); set(this.scrub.g.gain, (lat * 0.35 + slide * 0.12) * (k.off ? 0 : 1), 0.06);
-    set(this.wind.g.gain, clamp((sp - 6) / 60, 0, 0.3)); set(this.wind.f.frequency, 300 + sp * 26); set(this.dirt.g.gain, k.off * clamp(sp / 18, 0, 0.55), 0.04); set(this.rainy.g.gain, wet ? 0.035 + sp * 0.0012 : 0, 0.3);
+    set(this.wind.g.gain, clamp((sp - 6) / 60, 0, 0.3)); set(this.wind.f.frequency, 300 + sp * 26); set(this.dirt.g.gain, k.off * clamp(sp / 18, 0, 0.55), 0.04); set(this.rainy.g.gain, wet && !snow ? 0.035 + sp * 0.0012 : 0, 0.3);
     const kb = k.surfL === 'kerb' || k.surfR === 'kerb'; set(this.kerb.g.gain, kb ? clamp(sp / 60, 0, 0.32) : 0, 0.02); set(this.kerb.o.frequency, Math.max(8, sp * 1.1));
   }
   share(list, cam) { // fewer voices than rivals: give them to the nearest, and let a kart keep the voice it has

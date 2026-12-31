@@ -47,7 +47,8 @@ export function maxSteer(k, u = k.u) {
   return Math.min(0.44, Math.atan((WB * a * 0.95) / (v * v)) + PEAK_A * 0.8);
 }
 
-const GRIP = { road: 1, kerb: 0.93, off: 0.5 }, DRAG = { road: 0, kerb: 0.25, off: 1.9 };
+const GRIP = { road: 1, kerb: 0.93 }, DRAG = { road: 0, kerb: 0.25 };
+const GROUND = { grass: [0.5, 1.9], concrete: [0.78, 0.5], sand: [0.5, 2.6], snow: [0.42, 1.5] }; // beside the road: grip, drag
 
 export function stepKart(T, k, ctl, dt) {
   const c = k.cls, m = k.mass, speed = Math.hypot(k.u, k.v), u = k.u;
@@ -55,7 +56,7 @@ export function stepKart(T, k, ctl, dt) {
   // surface under each side of the kart
   const cosRel = Math.cos(k.h - sample(T, T.h, Math.floor(k.s))), side = HALF_W * 0.9 * Math.abs(cosRel);
   k.surfL = surfaceAt(T, k.s, k.d + side); k.surfR = surfaceAt(T, k.s, k.d - side);
-  const quay = T.def.theme === 'quay', gs = (n) => (n === 'off' && quay ? 0.78 : GRIP[n]), dr = (n) => (n === 'off' && quay ? 0.5 : DRAG[n]);
+  const off = GROUND[T.def.ground] || GROUND.grass, gs = (n) => (n === 'off' ? off[0] : GRIP[n]), dr = (n) => (n === 'off' ? off[1] : DRAG[n]);
   const mu = c.grip * k.grip * (gs(k.surfL) + gs(k.surfR)) / 2;
   k.off = (k.surfL === 'off' ? 0.5 : 0) + (k.surfR === 'off' ? 0.5 : 0);
 

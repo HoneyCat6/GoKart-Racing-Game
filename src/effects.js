@@ -5,7 +5,7 @@ import { sample, pointAt, clamp, mod } from './track.js';
 import { WHEELS } from './kart.js';
 
 export class Effects {
-  constructor(scene, T, { wet = false, smoke = '#ffffff', dust = '#9c8a5e', max = 420, lite = false } = {}) {
+  constructor(scene, T, { wet = false, smoke = '#ffffff', dust = '#9c8a5e', max = 420, lite = false, snow = false } = {}) {
     this.scene = scene; this.T = T; this.wet = wet; this.G = new THREE.Group(); scene.add(this.G); this.smoke = new THREE.Color(smoke); this.dust = new THREE.Color(dust); this.last = new Map();
     // tyre marks: a ring buffer of quads
     this.Q = lite ? 900 : 2600; this.drops = lite ? 650 : 1500; const g = (this.mg = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.Q * 12), 3)); g.setAttribute('a', new THREE.BufferAttribute(new Float32Array(this.Q * 4), 1)); const I = new Uint16Array(this.Q * 6); for (let i = 0; i < this.Q; i++) I.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6); g.setIndex(new THREE.BufferAttribute(I, 1));
@@ -15,7 +15,7 @@ export class Effects {
     this.N = max; const p = (this.pg = new THREE.BufferGeometry()); this.P = Array.from({ length: max }, () => ({ life: 0 })); this.pi = 0; for (const [n, k] of [['position', 3], ['tint', 4], ['size', 1]]) p.setAttribute(n, new THREE.BufferAttribute(new Float32Array(max * k), k).setUsage(THREE.DynamicDrawUsage));
     this.pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { scale: { value: 600 }, ...gradeUniforms }, vertexShader: 'attribute vec4 tint; attribute float size; varying vec4 c; uniform float scale; void main(){c=tint; vec4 m=modelViewMatrix*vec4(position,1.); gl_PointSize=min(size*scale/-m.z,260.); gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec4 c; void main(){vec2 p=gl_PointCoord-.5; float r=min(dot(p,p)*4.,1.); gl_FragColor=vec4(c.rgb,c.a*pow(1.-r,1.4)); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
     const pts = new THREE.Points(p, this.pm); pts.frustumCulled = false; pts.renderOrder = 5; this.G.add(pts);
-    if (wet) this.rain();
+    if (wet) snow ? this.snowfall() : this.rain();
   }
   dispose() { this.scene.remove(this.G); this.G.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
 
@@ -23,7 +23,7 @@ export class Effects {
 
   kart(k, id, near) { // called once a frame per kart
     const T = this.T, sh = Math.sin(k.h), ch = Math.cos(k.h), slope = 0; const wheel = (lx, lz) => [k.x + ch * lx + sh * lz, k.z - sh * lx + ch * lz]; const sp = Math.hypot(k.u, k.v); if (!near) { this.last.delete(id); return; }
-    const rear = clamp(k.slideR * 5 + (k.lock || k.spin ? 0.6 : 0), 0, 1), front = clamp(k.slideF * 3.5, 0, 0.8), grassL = k.surfL === 'off', grassR = k.surfR === 'off', soft = T.def.theme !== 'quay', prev = this.last.get(id) || [];
+    const rear = clamp(k.slideR * 5 + (k.lock || k.spin ? 0.6 : 0), 0, 1), front = clamp(k.slideF * 3.5, 0, 0.8), grassL = k.surfL === 'off', grassR = k.surfR === 'off', soft = T.def.ground !== 'concrete', prev = this.last.get(id) || [];
     const list = [[WHEELS.RX, WHEELS.REAR_Z, rear, 0.09, grassL, k.steer > 0.03 ? 1 - k.lift : 1], [-WHEELS.RX, WHEELS.REAR_Z, rear, 0.09, grassR, k.steer < -0.03 ? 1 - k.lift : 1], [WHEELS.FX, WHEELS.FRONT_Z, front, 0.055, grassL, 1], [-WHEELS.FX, WHEELS.FRONT_Z, front, 0.055, grassR, 1]], next = [];
     list.forEach(([lx, lz, slide, w, off, load], i) => {
       const [x, z] = wheel(lx, lz), a = off && soft ? clamp(sp / 9, 0, 0.5) : slide * load * (this.wet ? 0.25 : 0.62), p = prev[i]; let keep = p;
@@ -39,6 +39,11 @@ export class Effects {
   sparks(x, y, z, n = 14) { const c = new THREE.Color(5, 2.6, 0.7); for (let i = 0; i < n; i++) this.emit(x, y + 0.15, z, (Math.random() - 0.5) * 7, Math.random() * 3.5, (Math.random() - 0.5) * 7, 0.05, 0, 0.3 + Math.random() * 0.3, c, 1, 9); }
 
   rain() { const n = this.drops, P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random() * 30, y = Math.random() * 14, z = Math.random() * 30; P.set([x, y, z, x, y, z], i * 6); E[i * 2 + 1] = 1; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('e', new THREE.BufferAttribute(E, 1)); this.rm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, cam: { value: new THREE.Vector3() }, vel: { value: new THREE.Vector3() } }, vertexShader: 'attribute float e; uniform float t; uniform vec3 cam,vel; varying float a; void main(){ vec3 b=vec3(30.,14.,30.); vec3 p=position+vec3(1.2,-17.,.6)*t; p=mod(p-cam+b*.5,b)-b*.5; a=(1.-e*.8)*smoothstep(15.,9.,length(p.xz)); p+=cam-e*(vec3(1.2,-17.,.6)-vel)*.028; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(.78,.84,.88,a*.34); }' }); const m = new THREE.LineSegments(g, this.rm); m.frustumCulled = false; m.renderOrder = 6; this.G.add(m); }
+  snowfall() { // soft flakes in a box that travels with the camera
+    const n = this.drops * 3, P = new Float32Array(n * 3); for (let i = 0; i < n; i++) P.set([Math.random() * 30, Math.random() * 14, Math.random() * 30], i * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    this.rm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, h: { value: 600 }, cam: { value: new THREE.Vector3() }, vel: { value: new THREE.Vector3() } }, vertexShader: 'uniform float t,h; uniform vec3 cam; varying float a; void main(){ vec3 b=vec3(30.,14.,30.), p=position+vec3(1.1,-2.3,.7)*t; p.x+=sin(t*1.3+position.z*3.)*.3; p=mod(p-cam+b*.5,b)-b*.5; a=smoothstep(15.,10.,length(p.xz)); gl_Position=projectionMatrix*viewMatrix*vec4(p+cam,1.); gl_PointSize=clamp(h*.055/gl_Position.w,1.5,h*.018); }', fragmentShader: 'varying float a; void main(){ vec2 p=gl_PointCoord-.5; gl_FragColor=vec4(.86,.91,.97,a*.85*smoothstep(.25,.06,dot(p,p))); }' });
+    const m = new THREE.Points(g, this.rm); m.frustumCulled = false; m.renderOrder = 6; this.G.add(m);
+  }
 
   // chevrons along the racing line, green to go and red to brake
   guide(on) { if (!on) { if (this.gm) this.gm.visible = false; return; } if (!this.gm) { const s = new THREE.Shape(); [[0, 0.95], [0.4, 0.1], [0.4, -0.5], [0, 0.3], [-0.4, -0.5], [-0.4, 0.1]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); this.gm = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 26); this.gm.frustumCulled = false; this.gm.renderOrder = 2; this.G.add(this.gm); } this.gm.visible = true; }
@@ -51,6 +56,6 @@ export class Effects {
     const P = this.pg.attributes.position.array, C = this.pg.attributes.tint.array, S = this.pg.attributes.size.array; this.pm.uniforms.scale.value = h;
     this.P.forEach((q, i) => { if (q.life <= 0) { S[i] = 0; C[i * 4 + 3] = 0; return; } q.life -= dt; const f = Math.max(0, q.life / q.t), drag = Math.exp(-dt * (q.grow ? 1.8 : 0.4)); q.vx *= drag; q.vz *= drag; q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.size += q.grow * dt; P.set([q.x, q.y, q.z], i * 3); C.set([q.c.r, q.c.g, q.c.b, q.a * f], i * 4); S[i] = q.size; });
     for (const n of ['position', 'tint', 'size']) this.pg.attributes[n].needsUpdate = true; if (this.dirty) { this.mg.attributes.position.needsUpdate = this.mg.attributes.a.needsUpdate = true; this.dirty = false; }
-    if (this.rm) { this.rm.uniforms.t.value = time; this.rm.uniforms.cam.value.copy(cam); this.rm.uniforms.vel.value.copy(vel); }
+    if (this.rm) { this.rm.uniforms.t.value = time; this.rm.uniforms.cam.value.copy(cam); this.rm.uniforms.vel.value.copy(vel); if (this.rm.uniforms.h) this.rm.uniforms.h.value = h; }
   }
 }
