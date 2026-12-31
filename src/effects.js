@@ -1,5 +1,6 @@
 // Tyre marks, smoke, dust, sparks, rain and the racing-line guide.
 import * as THREE from '../vendor/three.module.js';
+import { gradeUniforms } from './grade.js';
 import { sample, pointAt, clamp, mod } from './track.js';
 import { WHEELS } from './kart.js';
 
@@ -12,7 +13,7 @@ export class Effects {
     this.marks = new THREE.Mesh(g, mm); this.marks.frustumCulled = false; this.marks.renderOrder = 1; this.G.add(this.marks); this.mi = 0;
     // particles
     this.N = max; const p = (this.pg = new THREE.BufferGeometry()); this.P = Array.from({ length: max }, () => ({ life: 0 })); this.pi = 0; for (const [n, k] of [['position', 3], ['tint', 4], ['size', 1]]) p.setAttribute(n, new THREE.BufferAttribute(new Float32Array(max * k), k).setUsage(THREE.DynamicDrawUsage));
-    this.pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { scale: { value: 600 } }, vertexShader: 'attribute vec4 tint; attribute float size; varying vec4 c; uniform float scale; void main(){c=tint; vec4 m=modelViewMatrix*vec4(position,1.); gl_PointSize=min(size*scale/-m.z,260.); gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec4 c; void main(){vec2 p=gl_PointCoord-.5; float r=min(dot(p,p)*4.,1.); gl_FragColor=vec4(c.rgb,c.a*pow(1.-r,1.4)); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    this.pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { scale: { value: 600 }, ...gradeUniforms }, vertexShader: 'attribute vec4 tint; attribute float size; varying vec4 c; uniform float scale; void main(){c=tint; vec4 m=modelViewMatrix*vec4(position,1.); gl_PointSize=min(size*scale/-m.z,260.); gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec4 c; void main(){vec2 p=gl_PointCoord-.5; float r=min(dot(p,p)*4.,1.); gl_FragColor=vec4(c.rgb,c.a*pow(1.-r,1.4)); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
     const pts = new THREE.Points(p, this.pm); pts.frustumCulled = false; pts.renderOrder = 5; this.G.add(pts);
     if (wet) this.rain();
   }

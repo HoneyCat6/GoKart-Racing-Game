@@ -1,6 +1,7 @@
 // Builds everything around the kart: road, kerbs, barriers, terrain, sky and scenery for a circuit.
 import * as THREE from '../vendor/three.module.js';
 import { Bag, rbox, limb, lathe, cyl, box, tube, kitMaterial, canvasTexture, smoothNormals, addAmbient, ambient, setDetail } from './geo.js';
+import { gradeUniforms } from './grade.js';
 import { mod, clamp, lerp, smooth, sample, pointAt, rng } from './track.js';
 
 const col = (c) => new THREE.Color(c), TAU = Math.PI * 2;
@@ -37,6 +38,7 @@ function skyTextures() {
 function skyDome(th, wet) {
   const grey = (c, k) => { const q = col(c); if (!wet) return q; const l = q.r * 0.3 + q.g * 0.6 + q.b * 0.1; return q.lerp(new THREE.Color(l * 0.8, l * 0.85, l * 0.92), 0.75).multiplyScalar(k); };
   const u = { top: { value: grey(th.sky[0], 0.8) }, mid: { value: grey(th.sky[1], 0.75) }, low: { value: grey(th.sky[2], 0.7) }, sun: { value: new THREE.Vector3(...th.sun).normalize() }, sunC: { value: col(th.sunColor).multiplyScalar(wet ? 0 : th.night ? 0 : 1) }, cloudC: { value: grey(th.cloud[0], 0.75) }, cloudA: { value: wet ? 0.95 : th.cloud[1] }, r0: { value: grey(th.ridges[0], 0.8) }, r1: { value: grey(th.ridges[1], 0.8) }, r2: { value: grey(th.ridges[2], 0.8) }, ridge: { value: th.ridge }, t: { value: 0 }, night: { value: th.night && !wet ? 1 : 0 }, clouds: { value: skyTextures().clouds }, hills: { value: skyTextures().hills } };
+  Object.assign(u, gradeUniforms);
   const m = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: true,
     vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
     fragmentShader: `varying vec3 d; uniform vec3 top,mid,low,sun,sunC,cloudC,r0,r1,r2; uniform float cloudA,ridge,t,night; uniform sampler2D clouds,hills; ${NOISE}

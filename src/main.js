@@ -11,11 +11,12 @@ import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Sharpness } from './sharpness.js';
 import { Hands, HELP } from './hands.js';
+import { installGrade, setGrade, gradeSize } from './grade.js';
 import { $, buildMenu, trackOf, Hud, say, sheet, closeSheet, raceTable, qualiTable, time } from './ui.js';
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('fulllock.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('fulllock.' + k, JSON.stringify(v)); } catch {} } };
 const coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)');
-const DEFAULTS = { cls: 'ok', circuit: 'lago', event: 'race', laps: '5', rivals: '11', level: 'rookie', slot: 'mid', weather: 'dry', paint: '#ffd400', aids: true, line: true, gears: true, autogas: true, help: coarse ? 'medium' : 'off', fps: false, volume: '70', quality: coarse ? 'low' : 'high', cam: 0 };
+const DEFAULTS = { cls: 'ok', circuit: 'lago', event: 'race', laps: '5', rivals: '11', level: 'rookie', slot: 'mid', weather: 'dry', paint: '#ffd400', aids: true, line: true, gears: true, autogas: true, help: coarse ? 'medium' : 'off', fps: false, volume: '70', quality: coarse ? 'low' : 'high', colours: 'cinematic', cam: 0 };
 const saved = store.get('settings', {}), S = { ...DEFAULTS }; for (const k in DEFAULTS) if (typeof saved[k] === typeof DEFAULTS[k]) S[k] = saved[k]; // ignore anything unexpected
 if (!CLASSES.some((c) => c.id === S.cls)) S.cls = 'ok'; if (!(S.help in HELP)) S.help = 'medium'; if (!CIRCUITS.some((c) => c.id === S.circuit)) S.circuit = 'lago';
 
@@ -23,7 +24,8 @@ if (!CLASSES.some((c) => c.id === S.cls)) S.cls = 'ok'; if (!(S.help in HELP)) S
 // an opaque canvas saves the phone from blending every pixel with the page behind it
 const context = $('view').getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' });
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), ...(context ? { context } : {}) });
-renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; installGrade(renderer);
+const colours = () => setGrade(S.colours === 'cinematic' ? (S.weather === 'wet' ? 'wet' : S.circuit) : 'none');
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, 2600), hud = new Hud(), sound = new Sound(); let sharp, sharpKey = '';
 // Full resolution is the screen's own pixels. Only the Light setting may draw fewer than one per CSS pixel; Sharpest draws extra and smooths them down.
 function setSharpness() {
@@ -80,7 +82,7 @@ const save = () => store.set('settings', S);
 function loadWorld() {
   T = trackOf(S.circuit); cls = CLASSES.find((c) => c.id === S.cls); const key = `${S.circuit}|${S.weather}|${S.quality}`;
   if (key !== worldKey) { clearKarts(); fx?.dispose(); fx = null; world?.dispose(); world = new World(scene, renderer, T, { wet: S.weather === 'wet', quality: S.quality, standing: cls.start === 'standing' }); worldKey = key; world.setRich(sharp.now.rich); fx = new Effects(scene, T, { wet: S.weather === 'wet', smoke: world.th.smoke, max: lite() ? 130 : 420, lite: lite() }); }
-  world.setStart(cls.start === 'standing'); world.setLights(0); prof = speedProfile(T, cls, S.weather === 'wet' ? 0.68 : 1);
+  colours(); world.setStart(cls.start === 'standing'); world.setLights(0); prof = speedProfile(T, cls, S.weather === 'wet' ? 0.68 : 1);
 }
 function clearKarts() { models.forEach((m) => m.dispose()); models = []; wheels?.dispose(); wheels = null; dropGhost(); }
 function setKarts(r) { clearKarts(); wheels = new Wheels(r.cars.length, scene, lite() && mode === 'race'); models = r.cars.map((e, i) => { const m = new KartModel(cls, e.driver, i, wheels, e.id === 0 ? S.paint : null, { lite: lite(), detail: e.id ? undefined : lite() && mode === 'race' ? 0.6 : 1 }); scene.add(m.root); return m; }); }
@@ -238,13 +240,13 @@ function advance(dt) {
     race.cars.forEach((c, i) => { const d = Math.hypot(c.k.x - cam.position.x, c.k.z - cam.position.z); models[i].update(c.k, sample(T, T.slope, c.k.s), dt, clock, c === e || d < (lite() ? LOD.near : 45)); if (mode === 'race') fx.kart(c.k, c.id, d < (lite() ? 30 : 60)); }); wheels.flush(); if (mode === 'race') camera(dt); vel.set(Math.sin(k.h) * k.u, 0, Math.cos(k.h) * k.u); focus.set(k.x + Math.sin(k.h) * 9, k.y, k.z + Math.cos(k.h) * 9);
     const rh = Math.atan2(k.x - cam.position.x, k.z - cam.position.z); if (mode === 'race') sound.update(k, race.cars.filter((c) => c !== e), { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: -Math.cos(rh), rz: Math.sin(rh) }, S.weather === 'wet');
   } else if (mode === 'menu' && models.length) { orbit(calm.matches ? 2 : clock); focus.copy(models[1].root.position); vel.set(0, 0, 0); }
-  if (!world) return; world.update(clock, focus); fx.update(mode === 'paused' ? 0 : dt, clock, cam.position, renderer.domElement.height * 0.9, vel); renderer.render(scene, cam);
+  if (!world) return; world.update(clock, focus); fx.update(mode === 'paused' ? 0 : dt, clock, cam.position, renderer.domElement.height * 0.9, vel); gradeSize(renderer.domElement.width, renderer.domElement.height); renderer.render(scene, cam);
 }
 
 // --- go ----------------------------------------------------------------------------------------------------
 await Promise.all(['800 80px "Barlow Condensed"', '600 80px "Barlow Condensed"', '700 20px DSEG7'].map((f) => document.fonts.load(f).catch(() => 0))); initKartMaterials();
 $('status').textContent = 'Building the circuit'; await new Promise((r) => setTimeout(r, 30));
-refresh = buildMenu(S, (what) => { save(); if (what === 'volume') { sound.setVolume(S.volume / 100); return; } if (what === 'quality') resize(); if (['cls', 'circuit', 'paint', 'weather', 'quality'].includes(what)) showroom(); if (what === 'fps') $('meter').hidden = !S.fps; if (what === 'autogas') touchUi(document.body.classList.contains('touch')); }, bestTime);
+refresh = buildMenu(S, (what) => { save(); if (what === 'volume') { sound.setVolume(S.volume / 100); return; } if (what === 'quality') resize(); if (what === 'colours') return colours(); if (['cls', 'circuit', 'paint', 'weather', 'quality'].includes(what)) showroom(); if (what === 'fps') $('meter').hidden = !S.fps; if (what === 'autogas') touchUi(document.body.classList.contains('touch')); }, bestTime);
 $('go').onclick = go; $('open-guide').onclick = () => { $('guide').showModal(); $('guide').scrollTop = 0; }; $('open-keys').onclick = () => $('keys').showModal(); $('btn-pause').onclick = pause; $('view').addEventListener('pointerdown', () => { if (mode === 'race') $('view').focus({ preventScroll: true }); });
 $('meter').hidden = !S.fps; resize(); showroom(); document.body.classList.remove('loading'); resize(); requestAnimationFrame(frame);
-window.game = { S, advance, get sharp() { return sharp; }, get race() { return race; }, get mode() { return mode; }, get world() { return world; }, get models() { return models; }, input, renderer, startSession, finish, showroom, get clock() { return clock; } };
+window.game = { S, setLook(name) { S.colours = name === 'cinematic' ? name : 'natural'; colours(); }, advance, get sharp() { return sharp; }, get race() { return race; }, get mode() { return mode; }, get world() { return world; }, get models() { return models; }, input, renderer, startSession, finish, showroom, get clock() { return clock; } };
